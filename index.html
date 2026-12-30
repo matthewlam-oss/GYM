@@ -399,6 +399,27 @@ details.tools[open] summary::before{content:"▾ "}
 .wbtns .btn{padding:9px 4px;font-size:13px}
 @media (prefers-reduced-motion:reduce){.trsvg,.trsvg *{animation:none!important}}
 </style>
+<style>
+.chip[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.rcard{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--p2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;color:inherit}
+.rcard span{flex:1;display:flex;flex-direction:column;gap:2px}
+.rcard b{font-size:14.5px}
+.rcard small{font-size:12px;color:var(--mut)}
+.rcard small.ok{color:var(--acc)}
+.rcard i{font-style:normal;color:var(--mut);font-size:20px}
+.ideas,.adapt{margin-top:12px}
+.adapt{border-color:var(--acc)}
+.adapt p{font-size:13.5px}
+.rlist{margin:6px 0 12px;padding-left:20px;font-size:14px;line-height:1.5}
+.logbar{display:flex;gap:8px;align-items:center;margin:8px 0}
+.logbar select{flex:1;min-height:40px;background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 8px}
+.stp{display:flex;align-items:center;gap:6px}
+.stp span{min-width:84px;text-align:center;font-size:13.5px;font-weight:600}
+.seg.sm button{font-size:12.5px;padding:6px 4px}
+.aiwait{padding:14px 0;animation:aipulse 1.4s ease-in-out infinite}
+@keyframes aipulse{50%{opacity:.45}}
+textarea.fin{resize:vertical;font:inherit}
+</style>
 <script>
 {
 /* ================= PROGRAM ================= */
@@ -872,7 +893,7 @@ addEventListener("pointerup",e=>{if(!pdCk)return;const p=pdCk;pdCk=null;if(Math.
 addEventListener("pointercancel",()=>{pdCk=null},true);
 
 /* ---- diagnostics: errors are kept in your own private record so Claude can read them ---- */
-const APPV="h8-phase3";let diagQ=[],diagT=null,diagN=0;
+const APPV="h8-phase4";let diagQ=[],diagT=null,diagN=0;
 function diag(k,m){try{if(diagN++>80)return;diagQ.push({k,m:String(m).slice(0,600),at:Date.now(),v:APPV});clearTimeout(diagT);diagT=setTimeout(sendDiag,2000)}catch(e){}}
 async function sendDiag(){
   if(mode!=="db"||!db||!diagQ.length)return;
@@ -1062,6 +1083,7 @@ function renderFood(){
    <div class="mut" style="font-size:12px;margin-top:4px">Fibre ${t.fi} g · Sugar ${t.su} g · Sodium ${t.na.toLocaleString()} mg</div></section>`;
   const wv=day?day.w:0,wg=g.w||3000;
   h+=`<section class="card fwater"><div><b>Water</b><span class="mut"> ${+(wv/1000).toFixed(2)} / ${+(wg/1000).toFixed(2)} L</span><div class="tr" style="margin-top:6px"><b style="width:${Math.min(100,wv/wg*100)}%;background:var(--blue)"></b></div></div><button class="btn sm" data-today="water">Custom</button><button class="btn sm acc" data-wadd="250">+250 ml</button></section>`;
+  if(isT)h+=adaptCardHTML()+ideasHTML();
   const yday=peekDay(addDays(dt,-1));
   MEALS.forEach(([mk,ml])=>{const list=day?day[mk]:[];
     h+=`<section class="meal"><div class="mh"><h3>${ml}</h3><span>${mealKcal(list)} kcal</span></div>`;
@@ -1534,7 +1556,7 @@ function applyPlan(){
   document.documentElement.style.setProperty("--ndays",DAYS.length);
   if(!DAY_IDX.hasOwnProperty(ui.day))ui.day=DAYS[0].id;
 }
-const NS=()=>DAYS.length*8;window.__h8={get days(){return DAYS},W,S,get fp(){return fp},qzJump:P=>{qz.a=P;qz.i=999;renderQuiz()},get trLog(){return trLog}};
+const NS=()=>DAYS.length*8;window.__h8={get days(){return DAYS},W,S,get fp(){return fp},qzJump:P=>{qz.a=P;qz.i=999;renderQuiz()},get trLog(){return trLog},D,touch,adaptive:()=>adaptive()};
 
 /* ---- quiz ---- */
 const QZ=[
@@ -1787,9 +1809,10 @@ function trDaily(){
   const d=DAYS.find(x=>DOW[x.id]===new Date().getDay());const wk=WEEKS[curWeek()-1];
   if(h<12&&!ci){return trSay(L3(`Morning${nm?" "+nm:""}! ☀️ How did you sleep?`,`Morning${nm?" "+nm:""}. Quick check-in before we train.`,`Good morning${nm?" "+nm:""}. How are you feeling today?`),{once:"ci",acts:[["Check in","ci"],["Later","no"]]})}
   if(d&&!sessDone(curWeek(),d.id)&&h<20){trSay(L3(`Today is ${d.name}! ${wk.dl?"Deload week, nice and easy.":"Let's make it count 🔥"}`,`${d.name} today. ${wk.dl?"Deload: light weights, no ego.":"No skipping."}`,`${d.name} is on today's plan${wk.dl?". It's a deload week, so keep it light":""}.`),{once:"today"})}
-  if(h>=18){const t2=SL();try{const g=goals(),tt=totals(peekDay(today()));if(tt.kcal>0&&tt.p<g.p*0.7)trSay(L3(`You're at ${Math.round(tt.p)} g protein. ${Math.round(g.p-tt.p)} g to go! Greek yoghurt or a shake will do it.`,`Protein's short by ${Math.round(g.p-tt.p)} g. Fix it before bed.`,`About ${Math.round(g.p-tt.p)} g protein left for today, if you'd like to top up.`),{once:"protein",mood:"think"})}catch(e){}
+  if(h>=18){const t2=SL();try{const g=goals(),tt=totals(peekDay(today()));if(tt.kcal>0&&tt.p<g.p*0.7)trSay(L3(`You're at ${Math.round(tt.p)} g protein. ${Math.round(g.p-tt.p)} g to go! Greek yoghurt or a shake will do it.`,`Protein's short by ${Math.round(g.p-tt.p)} g. Fix it before bed.`,`About ${Math.round(g.p-tt.p)} g protein left for today, if you'd like to top up.`),{once:"protein",mood:"think",acts:[["Meal ideas","nrecs"],["Later","no"]]})}catch(e){}
     const p=bedtimePlan(),mins=(p.bed-new Date())/60000;if(mins>0&&mins<75)trSay(L3(`Lights out by ${clock(p.bed)} tonight for 8 hours 😴`,`Bed by ${clock(p.bed)}. Recovery is training too.`,`Wind down soon. Lights out by ${clock(p.bed)} gets you a full night.`),{once:"bed",mood:"sleepy"})}
   const g=stepGoal();if(g&&todaySteps()>=g)trEvent("steps",{hit:1,steps:todaySteps()});
+  try{const ad=adaptive(),m=D("meta");if(ad&&ad.nk&&!(m.adapt&&m.adapt.wk===mondayOf(parseD(today()))))trSay(L3(`Weekly calorie check is in! I'd move you to ${ad.nk.toLocaleString()} kcal.`,`Calorie check: change to ${ad.nk.toLocaleString()} kcal. Have a look.`,`Your weekly calorie check suggests ${ad.nk.toLocaleString()} kcal. Take a look when you can.`),{once:"adapt",mood:"think",acts:[["See it","nadapt"],["Later","no"]]})}catch(e){}
   if(new Date().getDay()===0&&h>=16||new Date().getDay()===1){const wkKey=mondayOf(addDays(today(),new Date().getDay()===1?-1:0));if(D("meta").reviewSeen!==wkKey)trSay(L3("Your week in review is ready! 📊","Weekly review's ready. Let's see how you did.","Your weekly review is ready when you are."),{once:"review",acts:[["See my week","review"],["Later","no"]]})}
 }
 
@@ -1804,7 +1827,7 @@ function openChat(){
   const log=trLog.slice(-8).map(m=>`<div class="msg ${m.from}">${esc(m.text)}</div>`).join("");
   sheet(`<div class="chath"><div class="chav">${charSVG(t.ch,"idle")}</div><div><h3>${esc(trName())}</h3><span class="mut">Your trainer${sc!=null?` · today's readiness ${sc}`:""}</span></div></div>
    <div class="msgs">${log||`<div class="msg tr">${esc(L3(`Hey${userName()?" "+userName():""}! I'm ${trName()}. Tap a button and I'll sort it out.`,`I'm ${trName()}. Tell me what's going on.`,`Hi, I'm ${trName()}. How can I help today?`))}</div>`}</div>
-   <div class="chips">${[["How I feel today","ci"],["I'm sore","sore"],["Short on time","short"],["Low energy","tired"],["Motivate me","moti"],["My week","review"],["Trainer settings","settings"]].map(([l,a])=>`<button class="chip" data-tra="${a}">${l}</button>`).join("")}</div>`);
+   <div class="chips">${[["How I feel today","ci"],["What should I eat?","eat"],["I'm sore","sore"],["Short on time","short"],["Low energy","tired"],["Motivate me","moti"],["My week","review"],["Trainer settings","settings"]].map(([l,a])=>`<button class="chip" data-tra="${a}">${l}</button>`).join("")}</div>`);
   const ms=document.querySelector("#sheetBox .msgs");if(ms)ms.scrollTop=ms.scrollHeight;
 }
 function reply(text,acts){trLog.push({t:Date.now(),from:"tr",text});trLog=trLog.slice(-40);try{localStorage.setItem("h8-trlog",JSON.stringify(trLog))}catch(e){}openChat();if(acts){const c=document.querySelector("#sheetBox .chips");if(c)c.insertAdjacentHTML("beforebegin",`<div class="tracts" style="margin:0 0 10px">${acts.map(([l,a])=>`<button class="btn sm acc" data-tra="${a}">${l}</button>`).join("")}</div>`)}}
@@ -1902,6 +1925,172 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-wadd]");if
   let v=k==="custom"||k==="minus"?num($("#wIn").value):+k;if(!(v>0&&v<=5000)){toast("Enter how many ml");return}if(k==="minus")v=-v;
   day.w=Math.max(0,before+Math.round(v));touch(fmonth(dt));toast((v>0?"+":"")+Math.round(v)+" ml · "+(+(day.w/1000).toFixed(2))+" L today");if(before<wg&&day.w>=wg&&dt===today())trEvent("water",{hit:1});
   const y=scrollY;render();scrollTo(0,y);openWater()});
+
+/* ================= SMART NUTRITION ================= */
+// Recipe library. Macros are per serving, estimated from standard nutrition tables.
+// [id, name, meals, minutes, servings, kcal, protein, carbs, fat, fibre, keys (what you need), ingredients, steps, flags]
+// flags: v vegetarian · d dairy · k pork · s seafood · e egg
+const RCP_RAW=[
+["oats","Protein overnight oats","b",5,1,430,34,52,9,7,["oats","yoghurt","berries"],["50 g rolled oats","150 g Greek yoghurt (low fat)","100 ml milk","80 g berries","1 tsp honey"],["Stir oats, yoghurt and milk in a jar.","Top with berries and honey.","Fridge overnight. Eat cold."],"vd"],
+["eggtoast","Scrambled eggs on toast","b",10,1,460,30,36,20,5,["egg","bread","spinach"],["3 eggs","2 slices wholegrain bread","1 handful spinach","Salt, pepper, spray oil"],["Toast the bread.","Whisk eggs, cook low and slow in a sprayed pan, stirring.","Wilt spinach in the pan for the last 30 s. Pile on toast."],"ve"],
+["omelette","Veggie omelette","b",10,1,340,26,8,22,3,["egg","capsicum","mushroom","cheese"],["3 eggs","1/2 capsicum, diced","3 mushrooms, sliced","20 g grated cheese"],["Soften capsicum and mushroom in a sprayed pan, 3 min.","Pour in whisked eggs, tilt to spread.","Add cheese, fold, cook 1 min more."],"vde"],
+["congee","Chicken congee","b",30,3,360,32,44,5,1,["rice","chicken","ginger","spring onion"],["150 g jasmine rice","400 g chicken breast","1.5 L chicken stock","Thumb of ginger, sliced","2 spring onions","Soy sauce, white pepper"],["Rinse rice. Simmer with stock and ginger, stirring often, 25 min.","Poach chicken in the pot for the last 15 min, then shred it back in.","Season with soy and white pepper. Top with spring onion."],""],
+["yogbowl","Greek yoghurt power bowl","bs",3,1,380,30,46,8,6,["yoghurt","banana","granola"],["200 g Greek yoghurt (low fat)","1 banana, sliced","30 g granola","1 tsp honey"],["Spoon yoghurt into a bowl.","Top with banana, granola and honey."],"vd"],
+["pancake","Banana protein pancakes","b",15,1,450,36,55,9,5,["banana","egg","oats","protein powder"],["1 banana","2 eggs","40 g oats","1 scoop protein powder (30 g)"],["Blend everything until smooth.","Cook small pancakes in a sprayed pan, 1–2 min a side.","Top with berries if you have them."],"ve"],
+["chrice","Chicken, rice and broccoli","ld",25,2,540,48,62,9,5,["chicken","rice","broccoli"],["400 g chicken breast","150 g rice (dry)","1 head broccoli","2 tbsp soy sauce, 1 tsp honey, garlic"],["Cook the rice.","Dice chicken and pan-fry in a little oil, 6–8 min.","Add broccoli and a splash of water, cover 3 min.","Toss through soy, honey and garlic. Serve over rice."],""],
+["hainan","Hainanese chicken rice (lean)","ld",40,3,560,45,66,11,2,["chicken","rice","ginger","cucumber"],["600 g chicken breast","225 g jasmine rice","Thumb of ginger","3 garlic cloves","1 cucumber","Chicken stock, soy sauce, chilli sauce"],["Poach chicken with ginger in barely simmering stock, 18 min. Rest.","Fry garlic and ginger in 1 tsp oil, add rinsed rice, cook in 400 ml of the stock.","Slice chicken, serve with rice, cucumber, soy and chilli sauce."],""],
+["stirfry","Beef and veg stir-fry","ld",20,2,520,42,52,15,6,["beef","rice","capsicum","broccoli"],["350 g lean beef strips","150 g rice (dry)","1 capsicum","1 head broccoli","2 tbsp oyster sauce, 1 tbsp soy, garlic, ginger"],["Cook the rice.","Sear beef in a very hot wok in batches, 1–2 min. Remove.","Stir-fry veg 3 min, add beef back with sauces and a splash of water."],""],
+["bibim","Beef mince bibimbap bowl","ld",25,2,590,40,64,18,5,["beef","rice","egg","carrot","spinach"],["300 g lean beef mince","150 g rice (dry)","2 eggs","1 carrot, grated","2 handfuls spinach","1 tbsp gochujang, 1 tbsp soy, sesame oil"],["Cook the rice.","Brown mince with soy and gochujang.","Wilt spinach, warm carrot. Fry eggs.","Bowl up rice, mince, veg and an egg on top."],"e"],
+["prawnfr","Prawn fried rice","ld",20,2,510,36,64,11,4,["prawn","rice","egg","peas"],["300 g peeled prawns","300 g cooked rice (day old is best)","2 eggs","150 g frozen peas and corn","2 spring onions, soy sauce"],["Scramble eggs in a hot wok. Remove.","Cook prawns 2 min. Remove.","Fry rice and veg 3 min, add soy, prawns, egg and spring onion."],"se"],
+["salmon","Soy-glazed salmon, rice and greens","ld",20,2,590,38,55,22,4,["salmon","rice","bok choy"],["2 salmon fillets (300 g)","150 g rice (dry)","2 bok choy","2 tbsp soy, 1 tbsp honey, garlic, ginger"],["Cook the rice.","Pan-fry salmon skin side down 4 min, flip 2 min. Add soy, honey and garlic to glaze.","Steam or stir-fry bok choy 2 min. Serve together."],"s"],
+["tofu","Crispy tofu and veg stir-fry","ld",25,2,480,26,52,18,7,["tofu","rice","broccoli","capsicum"],["400 g firm tofu","150 g rice (dry)","1 head broccoli","1 capsicum","1 tbsp cornflour, soy, sweet chilli"],["Cook the rice. Press and cube tofu, toss in cornflour.","Fry tofu until golden all over, 8 min. Remove.","Stir-fry veg, return tofu with soy and sweet chilli."],"v"],
+["pho","Quick chicken pho","ld",25,2,470,42,56,6,3,["chicken","rice noodles","bean sprouts"],["350 g chicken breast","150 g rice noodles","1 L chicken stock","1 star anise, cinnamon stick, ginger","Bean sprouts, herbs, lime, fish sauce"],["Simmer stock with spices and ginger 15 min.","Thinly slice chicken and poach in the broth 4 min.","Soak noodles. Bowl up noodles, chicken, broth; top with sprouts, herbs, lime, fish sauce."],""],
+["laksa","Light chicken laksa","ld",25,2,560,40,52,20,4,["chicken","rice noodles","laksa paste","bean sprouts"],["350 g chicken breast","120 g rice noodles","2 tbsp laksa paste","200 ml light coconut milk","600 ml chicken stock","Bean sprouts, coriander, lime"],["Fry paste 1 min, add stock and coconut milk, simmer.","Slice chicken, poach in the broth 5 min.","Pour over soaked noodles, top with sprouts and coriander."],""],
+["porkbowl","Garlic pork and green bean bowl","ld",20,2,540,40,58,14,5,["pork","rice","green beans"],["350 g pork fillet or lean mince","150 g rice (dry)","200 g green beans","3 garlic cloves, soy, oyster sauce, chilli"],["Cook the rice.","Fry pork with garlic until browned.","Add beans and a splash of water, cover 3 min. Season and serve."],"k"],
+["bolog","High-protein spaghetti bolognese","ld",30,3,560,42,62,14,8,["beef","pasta","tomato","onion"],["500 g lean beef mince","225 g pasta (dry)","700 g passata or tinned tomatoes","1 onion, 1 carrot, garlic, Italian herbs"],["Soften onion, carrot and garlic. Brown mince.","Add passata and herbs, simmer 15 min.","Cook pasta, toss together."],""],
+["tacos","Chicken burrito bowl","ld",25,2,580,46,66,12,12,["chicken","rice","beans","corn","tomato"],["350 g chicken breast","150 g rice (dry)","1 tin black beans (drained)","1 cup corn","Tomato, lettuce, salsa, taco spice"],["Cook rice. Season chicken with taco spice, pan-fry and slice.","Warm beans and corn.","Bowl up with salsa, tomato and lettuce."],""],
+["wrap","Chicken Caesar wrap","l",10,1,480,42,40,15,4,["chicken","wrap","lettuce"],["150 g cooked chicken","1 wholemeal wrap","Cos lettuce","20 g parmesan","1 tbsp light Caesar dressing"],["Slice chicken.","Fill wrap with lettuce, chicken, parmesan and dressing. Roll tight."],"d"],
+["tuna","Tuna rice bowl","l",8,1,520,38,62,12,4,["tuna","rice","cucumber","avocado"],["1 tin tuna (185 g) drained","1 microwave rice pouch (250 g)","1/2 cucumber","1/4 avocado","Soy sauce, sriracha, sesame seeds"],["Heat the rice.","Top with tuna, cucumber and avocado.","Drizzle with soy and sriracha."],"s"],
+["chsalad","Chicken and quinoa salad","l",20,2,470,40,40,15,7,["chicken","quinoa","tomato","cucumber","feta"],["300 g chicken breast","100 g quinoa (dry)","Cherry tomatoes, cucumber, spinach","40 g feta","Lemon, olive oil"],["Cook quinoa, cool.","Grill chicken, slice.","Toss everything with lemon and 1 tsp olive oil."],"d"],
+["eggfr","Egg fried rice with edamame","ld",15,2,470,22,64,13,7,["egg","rice","edamame","peas"],["4 eggs","300 g cooked rice","150 g shelled edamame","100 g frozen peas","Spring onion, soy sauce"],["Scramble eggs, remove.","Fry rice, edamame and peas 4 min.","Add egg back with soy and spring onion."],"ve"],
+["dhal","Red lentil dhal","ld",30,3,430,22,62,8,14,["lentils","tomato","onion","spinach"],["250 g red lentils","1 tin tomatoes","1 onion, garlic, ginger","2 tsp curry powder","2 handfuls spinach"],["Soften onion, garlic, ginger with spices.","Add lentils, tomatoes and 750 ml water, simmer 20 min.","Stir in spinach. Serve with rice or roti."],"v"],
+["curry","Chicken and veg curry","d",35,3,520,44,52,14,6,["chicken","rice","curry paste","pumpkin"],["600 g chicken thigh fillets (trimmed)","225 g rice (dry)","2 tbsp curry paste","200 ml light coconut milk","300 g pumpkin, green beans"],["Fry paste 1 min, add diced chicken, brown.","Add coconut milk, pumpkin and 200 ml water, simmer 15 min, add beans 3 min.","Serve with rice."],""],
+["steak","Steak, potatoes and salad","d",25,1,620,48,50,22,7,["steak","potato","salad"],["200 g lean steak","300 g baby potatoes","Mixed salad leaves, tomato","1 tsp olive oil"],["Microwave or boil potatoes until tender, then crisp in a pan.","Sear steak 3 min a side (medium-rare). Rest 5 min.","Serve with salad."],""],
+["fish","Baked fish with sweet potato","d",30,2,460,38,48,10,7,["fish","sweet potato","green beans"],["2 white fish fillets (350 g)","500 g sweet potato","200 g green beans","Lemon, paprika, olive oil"],["Roast sweet potato wedges at 210°C, 25 min.","Add fish with lemon and paprika for the last 12 min.","Steam beans. Serve."],"s"],
+["dumpl","Dumpling noodle soup","ld",15,2,480,28,62,12,4,["dumplings","noodles","bok choy"],["16 frozen chicken or prawn dumplings","100 g egg noodles","2 bok choy","800 ml stock, soy, sesame oil, chilli"],["Bring stock to the boil.","Cook dumplings 5 min, noodles and bok choy for the last 3 min.","Season with soy, sesame oil and chilli."],""],
+["shake","Protein smoothie","bs",3,1,390,36,48,6,4,["protein powder","banana","milk"],["1 scoop protein powder (30 g)","1 banana","250 ml skim milk","30 g oats","Ice"],["Blend everything until smooth."],"vd"],
+["cottage","Cottage cheese and fruit","s",2,1,230,22,24,4,2,["cottage cheese","fruit"],["200 g cottage cheese (low fat)","1 piece of fruit or 100 g pineapple"],["Spoon into a bowl and top with fruit."],"vd"],
+["edam","Edamame and boiled eggs snack","s",8,1,260,22,9,15,6,["edamame","egg"],["150 g edamame in pods","2 eggs","Salt flakes"],["Boil eggs 8 min. Cool and peel.","Microwave edamame 2 min. Salt and serve."],"ve"],
+["ricecake","Rice cakes with tuna","s",3,1,250,24,24,6,1,["rice cakes","tuna"],["3 rice cakes","1 small tin tuna (95 g)","Light mayo or cottage cheese","Cracked pepper"],["Mix tuna with a little mayo.","Pile onto rice cakes."],"s"]
+];
+const RCP=RCP_RAW.map(([id,n,meals,mins,serv,kcal,p,c,f,fi,keys,ings,steps,fl])=>({id,n,meals,mins,serv,kcal,p,c,f,fi,keys,ings,steps,fl}));
+const NM=()=>{const m=D("meta");m.diet=m.diet||{};return m};
+const DIETS=[["v","Vegetarian"],["k","No pork"],["s","No seafood"],["d","No dairy"],["e","No eggs"]];
+function dietOK(r){const d=NM().diet;if(d.v&&(!r.fl||!r.fl.includes("v")))return false;for(const k of ["k","s","d","e"])if(d[k]&&r.fl&&r.fl.includes(k))return false;return true}
+const STAPLE=/^(salt|pepper|oil|olive oil|soy|soy sauce|garlic|water|sugar|honey|vinegar|spices?|stock|chilli|ice)$/;
+const sing=s=>s.replace(/(ies)$/,"y").replace(/(oes)$/,"o").replace(/([^s])s$/,"$1");
+const SYN={eggs:"egg",prawns:"prawn",shrimp:"prawn",mince:"beef",noodle:"noodles",yogurt:"yoghurt",capsicums:"capsicum","bell pepper":"capsicum",beef:"beef",steak:"steak",fillet:"fish","bokchoy":"bok choy","pak choy":"bok choy","rice noodle":"rice noodles","sweet potatoe":"sweet potato","protein":"protein powder","whey":"protein powder",greens:"spinach"};
+function normIngs(txt){return String(txt||"").toLowerCase().split(/[,\n;]+| and /).map(s=>s.trim().replace(/[^a-z\s]/g,"").replace(/\s+/g," ")).filter(Boolean).map(s=>SYN[s]||SYN[sing(s)]||sing(s)).filter(s=>!STAPLE.test(s))}
+function haveKey(k,have){const kk=sing(k);return have.some(h=>h===kk||h.includes(kk)||kk.includes(h)&&h.length>=4)}
+function matchRecipes(have){return RCP.filter(dietOK).map(r=>{const got=r.keys.filter(k=>haveKey(k,have)),miss=r.keys.filter(k=>!haveKey(k,have));return {r,got,miss,score:got.length/r.keys.length-(miss.length?0:-0.2)}}).filter(x=>x.got.length).sort((a,b)=>b.score-a.score||a.miss.length-b.miss.length).slice(0,12)}
+function mealNow(){const h=new Date().getHours()+new Date().getMinutes()/60;return h<4.5||h>=21?"s":h<10.5?"b":h<15?"l":"d"}
+function remaining(){const g=goals(),t=totals(peekDay(today()));return {kcal:g.kcal-t.kcal,p:g.p-t.p,c:g.c-t.c,f:g.f-t.f,g,t}}
+function fitRecipes(meal){const rem=remaining(),m=meal||mealNow();const share={b:.25,l:.32,d:.38,s:.12}[m];
+  const target=Math.max(150,Math.min(rem.kcal,rem.g.kcal*share*1.25)),pT=Math.max(10,rem.p*(m==="s"?0.4:0.7));
+  const pool=[...RCP.filter(dietOK),...myRecipes()].filter(r=>!r.meals||r.meals.includes(m)||r.ai);
+  return pool.map(r=>{const over=Math.max(0,r.kcal-Math.max(rem.kcal,150));const s=Math.min(r.p,pT)/pT*2-Math.abs(r.kcal-target)/target-over/200+(r.p*4/r.kcal)*0.8;return {r,s}}).sort((a,b)=>b.s-a.s).slice(0,8).map(x=>x.r)}
+const myRecipes=()=>{const f=FD();f.recipes=f.recipes||[];return f.recipes};
+const findRecipe=id=>RCP.find(r=>r.id===id)||myRecipes().find(r=>r.id===id);
+
+/* ---- adaptive calories ---- */
+function weightTrend(days){days=days||21;const e=D("body").e,pts=[];for(let i=days-1;i>=0;i--){const dt=addDays(today(),-i);if(e[dt]!=null)pts.push([days-1-i,+e[dt]])}
+  if(pts.length<6||pts[pts.length-1][0]-pts[0][0]<10)return null;const n=pts.length,mx=pts.reduce((a,p)=>a+p[0],0)/n,my=pts.reduce((a,p)=>a+p[1],0)/n;
+  let sxy=0,sxx=0;pts.forEach(([x,y])=>{sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2});const slope=sxy/sxx;return {perWeek:slope*7,now:my+slope*(pts[pts.length-1][0]-mx),n}}
+function adaptive(){
+  const g=goals();if(g.unset)return null;const tr=weightTrend(21);if(!tr)return null;const gl=goalFor(tr.now);if(!gl)return null;
+  const days=[...Array(14)].map((_,i)=>totals(peekDay(addDays(today(),-1-i))).kcal).filter(k=>k>800),avgK=days.length?Math.round(days.reduce((a,b)=>a+b,0)/days.length):null;
+  const rate=gl.mode==="cut"?-Math.max(0.25,Math.min(0.75,0.005*tr.now)):gl.mode==="bulk"?0.25:0;
+  let nk,why,basis;
+  if(avgK!=null&&days.length>=7){const tdee=Math.round(avgK-tr.perWeek*7700/7);nk=tdee+rate*7700/7;basis="food";
+    why=`Over the last 2 weeks you ate about ${avgK.toLocaleString()} kcal a day and your weight moved ${tr.perWeek>=0?"+":""}${r1(tr.perWeek)} kg a week, so you burn roughly ${(Math.round(tdee/10)*10).toLocaleString()} kcal a day. To ${gl.mode==="cut"?"lose":gl.mode==="bulk"?"gain":"hold"}${rate?" about "+r1(Math.abs(rate))+" kg a week":" steady"} toward ${fmtKg(gl.tg)} kg:`}
+  else{basis="weight";const off=gl.mode==="cut"?(tr.perWeek>-0.15?-150:tr.perWeek<-1?150:0):gl.mode==="bulk"?(tr.perWeek<0.1?150:tr.perWeek>0.6?-150:0):(Math.abs(tr.perWeek)>0.3?(tr.perWeek>0?-100:100):0);nk=g.kcal+off;
+    why=`Your weight moved ${tr.perWeek>=0?"+":""}${r1(tr.perWeek)} kg a week over the last 3 weeks. Log food on at least 7 days for a sharper estimate.`}
+  nk=Math.round(Math.max(g.kcal-300,Math.min(g.kcal+300,nk))/25)*25;nk=Math.max(1400,nk);
+  if(Math.abs(nk-g.kcal)<75)return {ok:true,why,g,tr,gl,basis};
+  const f=g.f||Math.round(nk*0.25/9),c=Math.max(50,Math.round((nk-g.p*4-f*9)/4));
+  return {nk,p:g.p,c,f,why,g,tr,gl,basis}
+}
+function adaptCardHTML(){
+  const a=adaptive(),m=D("meta"),wk=mondayOf(parseD(today()));if(!a||a.ok||m.adapt&&m.adapt.wk===wk)return "";
+  return `<section class="card adapt"><b>Weekly calorie check</b><p style="margin:6px 0">${esc(a.why)} <b>${a.nk.toLocaleString()} kcal</b> (now ${a.g.kcal.toLocaleString()}). Protein stays at ${a.p} g, carbs ${a.c} g, fat ${a.f} g.</p>
+   <div style="display:flex;gap:6px"><button class="btn sm acc" data-nu="adapt">Use ${a.nk.toLocaleString()} kcal</button><button class="btn sm ghost" data-nu="adaptno">Keep ${a.g.kcal.toLocaleString()}</button></div></section>`
+}
+
+/* ---- AI (Claude version only) ---- */
+let AI=null,AIimg=false;
+try{if(window.claude&&claude.use)claude.use("sample").then(s=>{AI=s||null;if(AI&&AI.limits)AI.limits().then(l=>{AIimg=!!(l&&l.images);if(ui.tab==="food")laterRender()}).catch(()=>{})}).catch(()=>{})}catch(e){}
+const AIERR={not_granted:"Claude wasn't allowed to help here.",sampling_disabled:"Claude isn't available on this account.",rate_limited:"Claude's busy or you've hit your usage limit. Try again in a bit.",session_expired:"Sign in to Claude again, then retry.",image_rejected:"That photo couldn't be read. Try another, a bit closer.",refused:"Claude couldn't help with that one.",invalid_json:"The answer came back garbled. Tap try again.",images_unavailable:"Photos aren't supported in this view."};
+async function aiRecipes(haveTxt,photo){
+  const out=$("#aiOut");if(!AI||!out)return;const rem=remaining(),bw=(weightTrend(21)||{}).now,gl=bw?goalFor(bw):null,d=NM().diet;
+  const diet=DIETS.filter(([k])=>d[k]).map(x=>x[1]).join(", ")||"no restrictions";
+  out.innerHTML=`<div class="mut aiwait">${photo?"Looking in your fridge":"Cooking up ideas"}… this can take up to a minute.</div>`;
+  const prompt=`You are a sports nutritionist writing simple home recipes for someone who lifts weights${gl?` and is on a ${gl.t.toLowerCase()} toward ${gl.tg} kg (now about ${r1(bw)} kg)`:""}.
+Today they still have about ${Math.max(0,Math.round(rem.kcal))} kcal and ${Math.max(0,Math.round(rem.p))} g protein left. Diet: ${diet}.
+${photo?"The image is a photo of the inside of their fridge or pantry. First list the foods you can clearly see (skip anything you're unsure of). ":""}${haveTxt?`They also said they have: ${haveTxt.slice(0,600)}. `:""}Assume a basic pantry (oil, salt, pepper, soy sauce, garlic, dried spices).
+Suggest 3 healthy, high-protein recipes that mostly use what they have, under 40 minutes, metric quantities, honest macro estimates per serving.
+Reply with only JSON: {"seen":["chicken breast"],"recipes":[{"name":"","minutes":20,"servings":2,"per_serving":{"kcal":0,"protein":0,"carbs":0,"fat":0},"ingredients":["200 g chicken breast"],"steps":["…"],"missing":["spring onion"],"why":"one short sentence"}]}`;
+  try{const res=await AI.json(prompt,photo?{images:photo}:{});const list=(res&&Array.isArray(res.recipes)?res.recipes:[]).slice(0,4).map((x,i)=>{const ps=x.per_serving||{};const n=v=>Math.max(0,Math.round(+v||0));return {id:"ai"+Date.now().toString(36)+i,n:String(x.name||"Recipe").slice(0,70),mins:n(x.minutes)||20,serv:Math.max(1,Math.min(8,n(x.servings)||1)),kcal:n(ps.kcal),p:n(ps.protein),c:n(ps.carbs),f:n(ps.fat),fi:0,ings:(x.ingredients||[]).slice(0,20).map(s=>String(s).slice(0,90)),steps:(x.steps||[]).slice(0,12).map(s=>String(s).slice(0,300)),miss:(x.missing||[]).slice(0,8).map(s=>String(s).slice(0,40)),why:String(x.why||"").slice(0,160),ai:1}}).filter(r=>r.kcal>0&&r.ings.length);
+    window.__aiR=list;const seen=Array.isArray(res&&res.seen)?res.seen.slice(0,30).map(s=>String(s).slice(0,40)):[];
+    if(!list.length){out.innerHTML=`<div class="note">No recipes came back. Try adding a few ingredients by hand.</div>`;return}
+    out.innerHTML=(seen.length?`<p class="mut" style="font-size:13px;margin:8px 0">I spotted: ${seen.map(esc).join(", ")}</p>`:"")+list.map((r,i)=>rcard(r,{ai:i})).join("")+`<p class="mut" style="font-size:11.5px">Recipes and macros from Claude are estimates.</p>`;
+  }catch(e){out.innerHTML=`<div class="note">${esc(AIERR[e&&e.code]||"Something went wrong reaching Claude. Try again.")}</div>`;if(e&&e.code&&!AIERR[e.code])diag("ai",e.code+" "+e.message)}
+}
+
+/* ---- recipe UI ---- */
+let rctx={tab:"fit",meal:null,have:""};
+function rcard(r,o){o=o||{};const m=o.m;return `<button class="rcard" data-nu="${o.ai!=null?"airec":"rec"}" data-id="${esc(o.ai!=null?String(o.ai):r.id)}"><span><b>${esc(r.n)}</b><small>${r.mins} min · ${r.kcal} kcal · ${r.p} g protein per serving${r.ai&&o.ai==null?" · from Claude":""}</small>${m?`<small class="${m.miss.length?"":"ok"}">${m.miss.length?`Have ${m.got.length}/${m.got.length+m.miss.length} · need ${esc(m.miss.join(", "))}`:"You have everything"}</small>`:""}${r.why?`<small>${esc(r.why)}</small>`:""}</span><i>›</i></button>`}
+function openRecipes(tab,meal){rctx.tab=tab||rctx.tab||"fit";rctx.meal=meal||rctx.meal||mealNow();
+  sheet(`<h3>Recipes</h3><div class="seg" role="group" aria-label="Recipe view">${[["fit","Fits my day"],["have","What I have"],["mine","Saved"]].map(([k,l])=>`<button data-nu="rtab" data-v="${k}" aria-pressed="${rctx.tab===k}">${l}</button>`).join("")}</div>
+   <div class="chips" style="margin:8px 0">${DIETS.map(([k,l])=>`<button class="chip" data-nu="diet" data-v="${k}" aria-pressed="${!!NM().diet[k]}">${l}</button>`).join("")}</div><div id="rBody"></div>`);renderRBody()}
+function renderRBody(){const el=$("#rBody");if(!el)return;const t=rctx.tab;
+  if(t==="fit"){const rem=remaining(),ml=MEALS.find(x=>x[0]===rctx.meal)[1];
+    el.innerHTML=`<p class="mut" style="font-size:13px;margin:0 0 6px">${rem.kcal>0?`${Math.round(rem.kcal).toLocaleString()} kcal and ${Math.max(0,Math.round(rem.p))} g protein left today.`:"You're at your calories for today. These are the lightest, highest-protein options."}</p>
+     <div class="seg sm" role="group" aria-label="Meal">${MEALS.map(([k,l])=>`<button data-nu="rmeal" data-v="${k}" aria-pressed="${rctx.meal===k}">${l}</button>`).join("")}</div>
+     ${fitRecipes(rctx.meal).map(r=>rcard(r)).join("")||`<p class="mut">Nothing fits your diet filters for ${esc(ml.toLowerCase())}.</p>`}`}
+  else if(t==="have"){const chips=[...new Set(RCP.flatMap(r=>r.keys))].sort(),have=normIngs(rctx.have);
+    el.innerHTML=`<label class="field"><span>What have you got? Separate with commas</span><textarea id="haveIn" rows="2" class="fin" placeholder="chicken, rice, broccoli, eggs">${esc(rctx.have)}</textarea></label>
+     <details${have.length?"":" open"}><summary class="mut" style="font-size:13px">Or tap what's in your fridge</summary><div class="chips" style="margin:6px 0">${chips.map(c=>`<button class="chip" data-nu="hchip" data-v="${esc(c)}" aria-pressed="${haveKey(c,have)}">${esc(c)}</button>`).join("")}</div></details>
+     ${AI?`<div style="display:flex;gap:6px;margin:8px 0"><button class="btn acc" style="flex:1" data-nu="aitext">Ask Claude for recipes</button>${AIimg?`<label class="btn" style="flex:1;display:flex;align-items:center;justify-content:center">📷 Photo of my fridge<input type="file" id="fridgePh" accept="image/*" capture="environment" hidden></label>`:""}</div>`:`<p class="mut" style="font-size:12px;margin:6px 0">Fridge-photo recipes work in the Claude version of this app.</p>`}
+     <div id="aiOut"></div><div id="haveOut">${have.length?matchRecipes(have).map(m=>rcard(m.r,{m})).join("")||`<p class="mut">No matches yet. Add a protein (chicken, beef, tofu, eggs) and a carb (rice, noodles, pasta).</p>`:""}</div>`}
+  else{const mine=myRecipes();el.innerHTML=mine.length?mine.map(r=>rcard(r)).join(""):`<p class="mut">Recipes you save from Claude show up here.</p>`}
+}
+let rview=null;
+function openRecipe(r){rview={r,sv:1,meal:rctx.meal||mealNow()};const saved=myRecipes().some(x=>x.id===r.id);
+  const s=()=>{const k=rview.sv;return `<div class="tiles" style="margin:8px 0"><div class="tile"><b>${Math.round(r.kcal*k)}</b><span>kcal</span></div><div class="tile"><b>${Math.round(r.p*k)} g</b><span>Protein</span></div><div class="tile"><b>${Math.round(r.c*k)} g</b><span>Carbs</span></div><div class="tile"><b>${Math.round(r.f*k)} g</b><span>Fat</span></div></div>`};
+  sheet(`<button class="btn sm ghost" data-nu="rback">‹ Recipes</button><h3 style="margin-top:8px">${esc(r.n)}</h3><p class="mut" style="margin:0">${r.mins} min · makes ${r.serv} serving${r.serv>1?"s":""}${r.ai?" · from Claude, macros are estimates":""}</p>
+   <div id="rMac">${s()}</div>
+   <b>Ingredients</b><ul class="rlist">${r.ings.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${r.miss&&r.miss.length?`<p class="mut" style="font-size:13px">You may need: ${esc(r.miss.join(", "))}</p>`:""}
+   <b>Method</b><ol class="rlist">${r.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
+   <div class="logbar"><div class="stp"><button class="btn sm" data-nu="sv" data-v="-0.5" aria-label="Fewer servings">−</button><span id="rSv">1 serving</span><button class="btn sm" data-nu="sv" data-v="0.5" aria-label="More servings">+</button></div>
+   <select id="rMeal" aria-label="Meal">${MEALS.map(([k,l])=>`<option value="${k}" ${rview.meal===k?"selected":""}>${l}</option>`).join("")}</select></div>
+   <button class="btn acc" style="width:100%;min-height:48px" data-nu="rlog">Log it for today</button>
+   ${r.ai?`<button class="btn" style="width:100%;margin-top:8px" data-nu="${saved?"runsave":"rsave"}">${saved?"Remove from saved":"Save recipe"}</button>`:""}`);
+  rview.mac=s;
+}
+function logRecipe(){const {r,sv}=rview,meal=$("#rMeal").value,dt=today(),day=dayLog(dt);
+  day[meal].push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),n:r.n,b:"Recipe",qa:1,qd:sv+" serving"+(sv===1?"":"s"),kcal:Math.round(r.kcal*sv),p:r1(r.p*sv),c:r1(r.c*sv),f:r1(r.f*sv),fi:r1((r.fi||0)*sv)});
+  touch(fmonth(dt));ui.fdate=today();closeSheet();render();toast("Logged "+r.n);
+  try{const rem=remaining();if(rem.p<=0)trSay(L3("Protein goal hit for today! 🥩","Protein done. Good.","You've reached your protein goal today."),{mood:"cheer",once:"protein-hit"})}catch(e){}
+}
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="fridgePh"){const f=e.target.files&&e.target.files[0];if(f)aiRecipes(($("#haveIn")||{}).value||"",f)}});
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="haveIn"){rctx.have=e.target.value;clearTimeout(window.__hv);window.__hv=setTimeout(()=>{const o=$("#haveOut");if(o){const have=normIngs(rctx.have);o.innerHTML=have.length?matchRecipes(have).map(m=>rcard(m.r,{m})).join("")||`<p class="mut">No matches yet. Add a protein and a carb.</p>`:"";document.querySelectorAll('[data-nu="hchip"]').forEach(b=>b.setAttribute("aria-pressed",haveKey(b.dataset.v,have)))}},250)}});
+document.addEventListener("click",e=>{
+  const ta=e.target.closest('[data-tra="eat"]');if(ta){const r=fitRecipes()[0],rem=remaining();userSaid&&userSaid("What should I eat?");
+    if(!r)return reply("Open Recipes and set your diet filters, and I'll find something.");
+    return reply(L3(`You've got ${Math.max(0,Math.round(rem.kcal))} kcal and ${Math.max(0,Math.round(rem.p))} g protein left. ${r.n} fits perfectly: ${r.kcal} kcal, ${r.p} g protein!`,`${Math.max(0,Math.round(rem.p))} g protein to go. Make ${r.n}: ${r.p} g protein, ${r.kcal} kcal.`,`With ${Math.max(0,Math.round(rem.kcal))} kcal left, ${r.n} would suit you nicely.`),[["See recipe","nrec:"+r.id],["More ideas","nrecs"]])}
+  if(e.target.closest('[data-tra="nadapt"]')){ui.tab="food";ui.fdate=today();saveUI();closeSheet();render();scrollTo(0,0);return}
+  const tb=e.target.closest('[data-tra^="nrec"]');if(tb){const v=tb.dataset.tra;if(v==="nrecs")return openRecipes("fit");const r=findRecipe(v.slice(5));if(r)return openRecipe(r)}
+  const a=e.target.closest("[data-nu]");if(!a)return;const k=a.dataset.nu,v=a.dataset.v;
+  if(k==="open")return openRecipes(v||"fit",a.dataset.m);
+  if(k==="rtab"){rctx.tab=v;a.parentNode.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===a));return renderRBody()}
+  if(k==="rmeal"){rctx.meal=v;return renderRBody()}
+  if(k==="diet"){const d=NM().diet;d[v]=!d[v];touch("meta");a.setAttribute("aria-pressed",!!d[v]);return renderRBody()}
+  if(k==="hchip"){const have=normIngs(rctx.have);if(haveKey(v,have))rctx.have=rctx.have.split(",").map(s=>s.trim()).filter(s=>s&&!haveKey(v,normIngs(s))).join(", ");else rctx.have=(rctx.have.trim()?rctx.have.trim().replace(/,$/,"")+", ":"")+v;const ta=$("#haveIn");if(ta)ta.value=rctx.have;ta&&ta.dispatchEvent(new Event("input",{bubbles:true}));return}
+  if(k==="aitext"){const t=($("#haveIn")||{}).value||"";if(!normIngs(t).length){toast("Type or tap a few ingredients first");return}return aiRecipes(t,null)}
+  if(k==="rec"){const r=findRecipe(a.dataset.id);if(r)openRecipe(r);return}
+  if(k==="airec"){const r=(window.__aiR||[])[+a.dataset.id];if(r)openRecipe(r);return}
+  if(k==="rback")return openRecipes();
+  if(k==="sv"){rview.sv=Math.max(0.5,Math.min(8,rview.sv+(+v)));$("#rSv").textContent=rview.sv+" serving"+(rview.sv===1?"":"s");$("#rMac").innerHTML=rview.mac();return}
+  if(k==="rlog")return logRecipe();
+  if(k==="rsave"){const m=myRecipes();if(!m.some(x=>x.id===rview.r.id))m.unshift({...rview.r});m.splice(40);touch("foods");toast("Saved to your recipes");a.dataset.nu="runsave";a.textContent="Remove from saved";return}
+  if(k==="runsave"){const m=myRecipes(),i=m.findIndex(x=>x.id===rview.r.id);if(i>=0)m.splice(i,1);touch("foods");toast("Removed");a.dataset.nu="rsave";a.textContent="Save recipe";return}
+  if(k==="adapt"){const ad=adaptive();if(!ad||!ad.nk)return;const m=D("meta"),old=goals().kcal;m.ng=Object.assign({},goals(),{kcal:ad.nk,p:ad.p,c:ad.c,f:ad.f});delete m.ng.unset;m.adapt={wk:mondayOf(parseD(today())),done:"yes"};m.adaptHist=(m.adaptHist||[]).concat([{d:today(),from:old,to:ad.nk}]).slice(-20);touch("meta");render();toast("Goal now "+ad.nk.toLocaleString()+" kcal");
+    trSay(L3(`New target locked in: ${ad.nk.toLocaleString()} kcal. We'll check again next week!`,`${ad.nk.toLocaleString()} kcal from today. Stick to it.`,`Your new target is ${ad.nk.toLocaleString()} kcal. We'll review it next week.`),{mood:"cheer"});return}
+  if(k==="adaptno"){const m=D("meta");m.adapt={wk:mondayOf(parseD(today())),done:"no"};touch("meta");render();return}
+});
+function ideasHTML(){const rem=remaining(),list=fitRecipes().slice(0,2);
+  return `<section class="card ideas"><div class="mh" style="display:flex;justify-content:space-between;align-items:baseline"><b>Meal ideas</b><span class="mut" style="font-size:12px">${rem.kcal>0?Math.round(rem.kcal).toLocaleString()+" kcal · "+Math.max(0,Math.round(rem.p))+" g protein left":"At your calories"}</span></div>
+   ${list.map(r=>rcard(r)).join("")}<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" style="flex:1" data-nu="open" data-v="fit">More ideas</button><button class="btn sm acc" style="flex:1" data-nu="open" data-v="have">${AIimg?"📷 What can I make?":"What can I make?"}</button></div></section>`}
 
 /* ================= BOOT ================= */
 ensureStart();applyPlan();appliedPid=(D("meta").plan||{}).pid||"classic";
