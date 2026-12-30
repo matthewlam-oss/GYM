@@ -1,0 +1,76 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Copy web app into www
+        run: npm run www
+      - name: Create Android project
+        run: npx cap add android
+      - name: App settings (SDK, version)
+        run: |
+          set -e
+          V=android/variables.gradle
+          sed -i -E "s/minSdkVersion = [0-9]+/minSdkVersion = 26/" $V
+          sed -i -E "s/compileSdkVersion = [0-9]+/compileSdkVersion = 37/" $V
+          sed -i -E "s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/" $V
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]+\"/versionName \"0.1.${{ github.run_number }}\"/" android/app/build.gradle
+          cat $V
+          grep -n "versionCode\|versionName" android/app/build.gradle
+      - name: Icons and splash
+        continue-on-error: true
+        run: npx capacitor-assets generate --android --iconBackgroundColor "#0d1110" --iconBackgroundColorDark "#0d1110" --splashBackgroundColor "#0d1110" --splashBackgroundColorDark "#0d1110"
+      - name: Sync
+        run: npx cap sync android
+      - name: Signing key from the private repo secret
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > ~/.android/debug.keystore
+            echo "Using the fixed signing key, so this build installs over earlier ones."
+          else
+            echo "::warning::No ANDROID_KEYSTORE_B64 secret set. This build uses a temporary key and can't update an installed copy."
+          fi
+      - name: Build APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk hypertrophy8.apk && ls -la hypertrophy8.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hypertrophy8-apk
+          path: hypertrophy8.apk
+      - name: Publish download
+        if: ${{ env.HAS_KEY == 'yes' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: beta
+          name: Hypertrophy 8 beta
+          make_latest: true
+          files: hypertrophy8.apk
+          body: |
+            Beta build 0.1.${{ github.run_number }}. Download hypertrophy8.apk on your Android phone and open it to install or update.
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_B64 != '' && 'yes' || 'no' }}

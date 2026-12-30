@@ -302,6 +302,20 @@ details.tools[open] summary::before{content:"▾ "}
 .wk7 span{font-size:11px;color:var(--mut);margin-top:4px}
 </style>
 
+<style>
+.slp{margin-bottom:12px}
+.slph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bed{display:flex;flex-direction:column;background:var(--p2);border-radius:12px;padding:10px 12px;margin:10px 0 0;line-height:1.25}
+.bed b{font:800 40px "Barlow Condensed",sans-serif;color:var(--blue);line-height:1.05}
+.bed span{font-size:12.5px}
+.lastn{margin-top:12px}
+.lastn>div:first-child{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.lastn b{font:800 28px "Barlow Condensed",sans-serif}
+.lastn span{font-size:12.5px}
+.stg{display:flex;height:12px;border-radius:6px;overflow:hidden;margin-top:8px;gap:2px}
+.stg i{display:block;min-width:3px}
+.stgl{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin-top:5px}
+</style>
 <script>
 {
 /* ================= PROGRAM ================= */
@@ -384,11 +398,11 @@ function mondayOf(d){const x=new Date(d);const k=(x.getDay()+6)%7;x.setDate(x.ge
 
 /* ================= STATE & STORAGE ================= */
 const LS="h8-v1", LSUI="h8-ui", LST="h8-timer";
-const BASEKEYS=["meta","body","foods",...WEEKS.map(w=>"w"+w.n)];
+const BASEKEYS=["meta","body","foods","sleep",...WEEKS.map(w=>"w"+w.n)];
 function monthKeys(){const out=[],d=new Date(2026,11,1),end=new Date();end.setDate(1);let g=0;while(d<=end&&g++<36){out.push("f"+d.getFullYear()+"-"+pad(d.getMonth()+1));d.setMonth(d.getMonth()+1)}return out}
 let KEYS=[...BASEKEYS,...monthKeys()];
 let docs={};
-function D(k){ if(!docs[k]) docs[k]=k==="meta"?{t:0,start:"",swaps:{},bar:20,target:66}:k==="body"?{t:0,e:{}}:k==="foods"?{t:0,custom:[],recent:[],meals:[],cache:{}}:/^f\d{4}-\d{2}$/.test(k)?{t:0,d:{}}:{t:0,s:{}}; return docs[k]; }
+function D(k){ if(!docs[k]) docs[k]=k==="meta"?{t:0,start:"",swaps:{},bar:20,target:66}:k==="body"?{t:0,e:{}}:k==="foods"?{t:0,custom:[],recent:[],meals:[],cache:{}}:k==="sleep"?{t:0,n:{},steps:{},kcal:{},rhr:{}}:/^f\d{4}-\d{2}$/.test(k)?{t:0,d:{}}:{t:0,s:{}}; return docs[k]; }
 function W(n){return D("w"+n)}
 function S(n,day){const w=W(n);if(!w.s[day])w.s[day]={sets:{},swap:{},note:"",light:false,start:0,fin:0};const s=w.s[day];s.sets=s.sets||{};s.swap=s.swap||{};return s}
 let ui={tab:"train",week:0,day:"",exSel:"",bodyWeek:0};
@@ -598,7 +612,7 @@ function renderBody(){
   const cur=bw[cw-1],prevW=[...all.slice(0,cw)].reverse().find(x=>x.avg!=null);
   const lastDates=Object.keys(B).sort(),latest=lastDates.length?B[lastDates[lastDates.length-1]]:null;
   const ref=cur.avg!=null?cur.avg:latest,g=goalFor(ref);
-  let h=`<div class="card"><h3 style="font-size:24px">Today's weigh-in</h3><p class="mut" style="margin:2px 0 10px;font-size:13px">Same time daily: after waking and the bathroom, before food or water.</p>
+  let h=sleepCardHTML()+`<div class="card"><h3 style="font-size:24px">Today's weigh-in</h3><p class="mut" style="margin:2px 0 10px;font-size:13px">Same time daily: after waking and the bathroom, before food or water.</p>
   <div class="weigh"><input id="bwIn" type="text" inputmode="decimal" autocomplete="off" aria-label="Bodyweight in kg" placeholder="${B[t]!=null?fmtKg(B[t]):"kg"}" value="${B[t]!=null?fmtKg(B[t]):""}"><button class="btn acc" data-act="bwsave">${B[t]!=null?"Update":"Save"}</button></div>
   <label class="field" style="margin-bottom:0"><span>Date</span><input id="bwDate" type="date" value="${t}" max="${t}"></label></div>`;
   h+=`<div class="tiles" style="margin-top:12px"><div class="tile"><span>Week ${cw} average</span><b>${cur.avg!=null?r1(cur.avg):"–"}</b><span>${cur.c} of 7 weigh-ins</span></div>`;
@@ -763,7 +777,7 @@ addEventListener("pointerup",e=>{if(!pdCk)return;const p=pdCk;pdCk=null;if(Math.
 addEventListener("pointercancel",()=>{pdCk=null},true);
 
 /* ---- diagnostics: errors are kept in your own private record so Claude can read them ---- */
-const APPV="h8-offline-2026-12-30-food";let diagQ=[],diagT=null,diagN=0;
+const APPV="h8-offline-2026-12-30-sleep";let diagQ=[],diagT=null,diagN=0;
 function diag(k,m){try{if(diagN++>80)return;diagQ.push({k,m:String(m).slice(0,600),at:Date.now(),v:APPV});clearTimeout(diagT);diagT=setTimeout(sendDiag,2000)}catch(e){}}
 async function sendDiag(){
   if(mode!=="db"||!db||!diagQ.length)return;
@@ -820,7 +834,7 @@ document.addEventListener("change",e=>{
     sheet(`<h3>Restore backup?</h3><p>This replaces everything logged in the app with the backup from ${esc(j.saved?new Date(j.saved).toLocaleString():"that file")}.</p><button class="btn acc" style="width:100%;min-height:48px" data-act="restorego">Replace with backup</button>`);restoreData=j.docs}).catch(()=>toast("Couldn't read that file"))}
 });
 let restoreData=null;
-document.addEventListener("click",e=>{const a=e.target.closest('[data-act="restorego"]');if(!a||!restoreData)return;Object.keys(restoreData).forEach(k=>{if(/^(meta|body|foods|w[1-8]|f\d{4}-\d{2})$/.test(k)&&restoreData[k]&&typeof restoreData[k]==="object"){docs[k]=restoreData[k];if(!KEYS.includes(k))KEYS.push(k);touch(k)}});restoreData=null;closeSheet();render();toast("Backup restored")});
+document.addEventListener("click",e=>{const a=e.target.closest('[data-act="restorego"]');if(!a||!restoreData)return;Object.keys(restoreData).forEach(k=>{if(/^(meta|body|foods|sleep|w[1-8]|f\d{4}-\d{2})$/.test(k)&&restoreData[k]&&typeof restoreData[k]==="object"){docs[k]=restoreData[k];if(!KEYS.includes(k))KEYS.push(k);touch(k)}});restoreData=null;closeSheet();render();toast("Backup restored")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#sheet").classList.contains("on"))closeSheet();if(e.key==="Enter"&&e.target.id==="swCustom"){e.preventDefault();$('[data-act="swapcustom"]').click()}if(e.key==="Enter"&&e.target.id==="bwIn"){e.preventDefault();$('[data-act="bwsave"]').click()}});
 
 async function exportFile(kind){
@@ -1179,6 +1193,95 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="fq"){e.preventDefault();const q=e.target.value.trim();if(q)searchOnline(q)}if(e.key==="Enter"&&e.target.id==="bcIn"){e.preventDefault();lookupCode(e.target.value)}});
 
+/* ================= SLEEP & WATCH (Health Connect) ================= */
+const NATIVE=!!(window.Capacitor&&typeof Capacitor.isNativePlatform==="function"&&Capacitor.isNativePlatform());
+function HC(){try{if(!NATIVE)return null;const P=Capacitor.Plugins&&Capacitor.Plugins.Health;if(P)return P;return typeof Capacitor.registerPlugin==="function"?Capacitor.registerPlugin("Health"):null}catch(e){return null}}
+const SL=()=>{const s=D("sleep");s.n=s.n||{};s.steps=s.steps||{};s.kcal=s.kcal||{};s.rhr=s.rhr||{};return s};
+const HC_READ=["sleep","steps","totalCalories","calories","heartRate","restingHeartRate","weight"];
+let hcBusy=false;
+const hm=m=>{m=Math.round(m||0);return Math.floor(m/60)+"h "+pad(m%60)+"m"};
+const clock=d=>pad(d.getHours())+":"+pad(d.getMinutes());
+const dayKey=d=>ymd(d);
+function sleepSettings(){const m=D("meta");m.sl=m.sl||{};return Object.assign({need:8,fall:15,prep:30,wake:"06:30",gym:"07:00"},m.sl)}
+// next wake-up: an hour-ish before the next gym session, otherwise the usual wake time
+function nextWake(){
+  const s=sleepSettings(),now=new Date(),t=new Date(now);t.setDate(t.getDate()+(now.getHours()>=12?1:0));
+  const gymDay=Object.values(DOW).includes(t.getDay());
+  const [h,mi]=(gymDay?s.gym:s.wake).split(":").map(Number);const w=new Date(t.getFullYear(),t.getMonth(),t.getDate(),h,mi);
+  if(gymDay)w.setMinutes(w.getMinutes()-s.prep);
+  const usual=s.wake.split(":").map(Number),uw=new Date(t.getFullYear(),t.getMonth(),t.getDate(),usual[0],usual[1]);
+  return {at:gymDay&&uw<w?uw:w,gym:gymDay,day:t};
+}
+function sleepWeek(){const s=SL(),out=[];for(let i=6;i>=0;i--){const k=addDays(today(),-i);out.push({k,v:s.n[k]||null})}return out}
+function bedtimePlan(){
+  const s=sleepSettings(),w=nextWake(),wk=sleepWeek().filter(x=>x.v),avg=wk.length?wk.reduce((a,x)=>a+x.v.mins,0)/wk.length:null;
+  const debt=wk.length?Math.max(0,wk.reduce((a,x)=>a+(s.need*60-x.v.mins),0)):0;
+  const extra=Math.min(45,Math.round(debt/7/5)*5); // pay back a little each night, max 45 min
+  const bed=new Date(w.at.getTime()-(s.need*60+s.fall+extra)*60000);
+  return {bed,wake:w.at,gym:w.gym,avg,debt,extra,need:s.need};
+}
+async function hcConnect(){
+  const H=HC();if(!H){toast("Watch sync works in the Android app");return}
+  try{const av=await H.isAvailable();if(!av||!av.available){toast(av&&av.reason?av.reason:"Health Connect isn't available on this phone");diag("hc-avail",JSON.stringify(av));return}
+    const st=await H.requestAuthorization({read:HC_READ,write:[]});diag("hc-auth",JSON.stringify(st));
+    const ok=(st.readAuthorized||[]);if(!ok.includes("sleep")){toast("Sleep access wasn't allowed. You can turn it on in Health Connect settings.")}
+    const m=D("meta");m.hc={on:true,since:Date.now(),ok};touch("meta");await hcSync(true);
+  }catch(e){diag("hc-connect",e&&(e.message||e.code)||e);toast("Couldn't connect to Health Connect")}
+}
+async function hcSync(loud){
+  const H=HC(),m=D("meta");if(!H||!m.hc||!m.hc.on||hcBusy)return;hcBusy=true;
+  const end=new Date(),start=new Date(end.getTime()-14*864e5),s=SL();let nights=0;
+  try{
+    const r=await H.readSamples({dataType:"sleep",startDate:start.toISOString(),endDate:end.toISOString(),limit:500,ascending:true});
+    const by={};
+    (r&&r.samples||[]).forEach(x=>{
+      const a=new Date(x.startDate),b=new Date(x.endDate);if(!(b>a))return;
+      const k=dayKey(b);const o=by[k]||(by[k]={start:a,end:b,asleep:0,deep:0,light:0,rem:0,awake:0,stages:false});
+      if(a<o.start)o.start=a;if(b>o.end)o.end=b;
+      if(Array.isArray(x.stages)&&x.stages.length){o.stages=true;x.stages.forEach(g=>{const mm=+g.durationMinutes||((new Date(g.endDate)-new Date(g.startDate))/6e4);if(g.stage in o)o[g.stage]+=mm;else if(g.stage==="asleep")o.asleep+=mm})}
+      else{const mm=(b-a)/6e4;if(x.sleepState==="awake")o.awake+=mm;else if(x.sleepState&&x.sleepState in o)o[x.sleepState]+=mm;else if(x.sleepState!=="inBed")o.asleep+=mm}
+    });
+    Object.entries(by).forEach(([k,o])=>{const asleep=o.deep+o.light+o.rem+o.asleep;const mins=Math.round(asleep||((o.end-o.start)/6e4-o.awake));
+      const prev=s.n[k];if(prev&&prev.src==="me"&&!loud)return;
+      s.n[k]={start:o.start.toISOString(),end:o.end.toISOString(),mins,deep:Math.round(o.deep),light:Math.round(o.light),rem:Math.round(o.rem),awake:Math.round(o.awake),stages:o.stages,src:"watch",q:prev&&prev.q};nights++});
+  }catch(e){diag("hc-sleep",e&&(e.message||e.code)||e)}
+  const agg=async(type,agg2,into,round)=>{try{const q=await H.queryAggregated({dataType:type,startDate:start.toISOString(),endDate:end.toISOString(),bucket:"day",aggregation:agg2});(q&&q.samples||[]).forEach(x=>{if(x.value!=null&&isFinite(x.value))into[dayKey(new Date(x.startDate))]=round(x.value)});return true}catch(e){diag("hc-"+type,e&&(e.message||e.code)||e);return false}};
+  await agg("steps","sum",s.steps,Math.round);
+  if(!(await agg("totalCalories","sum",s.kcal,Math.round)))await agg("calories","sum",s.kcal,Math.round);
+  await agg("restingHeartRate","average",s.rhr,Math.round);
+  // weigh-ins from a Garmin scale fill empty days only
+  try{const w=await H.readSamples({dataType:"weight",startDate:start.toISOString(),endDate:end.toISOString(),limit:60});const B=D("body").e;let nw=0;(w&&w.samples||[]).forEach(x=>{const k=dayKey(new Date(x.startDate));if(B[k]==null&&x.value>20&&x.value<400){B[k]=r1(x.value);nw++}});if(nw)touch("body")}catch(e){}
+  m.hc.last=Date.now();touch("meta");touch("sleep");hcBusy=false;
+  if(loud)toast(nights?"Synced "+nights+" night"+(nights>1?"s":"")+" from your watch":"Synced. No sleep found yet: check Garmin Connect is sharing to Health Connect");
+  if(ui.tab==="body"&&!busy())laterRender();
+}
+function sleepCardHTML(){
+  const s=SL(),t=today(),last=s.n[t]||s.n[addDays(t,-1)],p=bedtimePlan(),m=D("meta"),hc=m.hc&&m.hc.on;
+  let h=`<section class="card slp"><div class="slph"><h3 style="font-size:24px">Sleep</h3>${NATIVE?(hc?`<button class="btn sm" data-sl="sync">${hcBusy?"Syncing…":"Sync watch"}</button>`:`<button class="btn sm acc" data-sl="connect">Connect Garmin</button>`):""}</div>`;
+  h+=`<div class="bed"><span class="mut">Tonight, lights out by</span><b>${clock(p.bed)}</b><span class="mut">to wake ${clock(p.wake)}${p.gym?" for 7am training":""} with ${p.need} h sleep${p.extra?` + ${p.extra} min to catch up`:""}</span></div>`;
+  if(last){const tot=Math.max(1,last.deep+last.light+last.rem+(last.awake||0));
+    h+=`<div class="lastn"><div><span class="mut">Last night</span><b>${hm(last.mins)}</b><span class="mut">${last.start?clock(new Date(last.start))+" – "+clock(new Date(last.end)):""}${last.src==="watch"?" · watch":" · logged"}</span></div>
+      ${last.stages?`<div class="stg" aria-label="Sleep stages">${[["deep","Deep","#5a7cff"],["light","Light","#8fb0ff"],["rem","REM","#c5f45a"],["awake","Awake","#f2b73f"]].map(([k,l,c])=>last[k]?`<i style="flex:${last[k]/tot};background:${c}" title="${l} ${hm(last[k])}"></i>`:"").join("")}</div><div class="stgl">${[["deep","Deep"],["light","Light"],["rem","REM"],["awake","Awake"]].map(([k,l])=>`<span>${l} ${hm(last[k])}</span>`).join("")}</div>`:""}</div>`}
+  else h+=`<p class="mut" style="margin:10px 0 0">${NATIVE?(hc?"No sleep from your watch yet. Wear it overnight, then sync.":"Connect your Garmin to fill this in automatically, or log last night below."):"Log last night below. The Android app fills this in from your Garmin."}</p>`;
+  const wk=sleepWeek(),mx=Math.max(p.need*60*1.25,...wk.map(x=>x.v?x.v.mins:0));
+  h+=`<div class="wk7" style="height:90px;margin-top:12px">${wk.map(x=>`<div><i style="height:${x.v?x.v.mins/mx*100:0}%;background:${x.v&&x.v.mins<p.need*60-60?"var(--amb)":"var(--blue)"}"></i><s style="bottom:${p.need*60/mx*100}%"></s><span>${parseD(x.k).toLocaleDateString(undefined,{weekday:"narrow"})}</span></div>`).join("")}</div>
+   <div class="mut" style="font-size:12.5px;margin-top:8px">${p.avg!=null?`7-day average ${hm(p.avg)}${p.debt>0?` · ${hm(p.debt)} short of ${p.need} h a night this week`:" · on target"}`:"Your 7-day average shows here once nights are logged."}${s.rhr[t]||s.rhr[addDays(t,-1)]?` · resting HR ${s.rhr[t]||s.rhr[addDays(t,-1)]}`:""}${s.steps[t]!=null?` · ${s.steps[t].toLocaleString()} steps today`:""}</div>`;
+  h+=`<details class="tools" style="margin-top:8px"><summary>Log sleep yourself</summary><div class="tb"><div class="fgrid"><label class="field"><span>Went to sleep</span><input id="slB" type="time" value="${esc(last&&last.src==="me"&&last.start?clock(new Date(last.start)):"22:30")}"></label><label class="field"><span>Woke up</span><input id="slW" type="time" value="${esc(last&&last.src==="me"&&last.end?clock(new Date(last.end)):sleepSettings().wake)}"></label></div>
+    <label class="field"><span>How rested do you feel?</span><select id="slQ">${["","1 · Wrecked","2 · Tired","3 · OK","4 · Good","5 · Great"].map((l,i)=>`<option value="${i||""}">${l||"Choose"}</option>`).join("")}</select></label><button class="btn acc" style="width:100%" data-sl="save">Save last night</button></div></details>
+   <details class="tools"><summary>Sleep settings</summary><div class="tb"><div class="fgrid"><label class="field"><span>Sleep goal (hours)</span><select id="slNeed">${[7,7.5,8,8.5,9].map(v=>`<option ${sleepSettings().need===v?"selected":""}>${v}</option>`).join("")}</select></label><label class="field"><span>Usual wake time</span><input id="slWake" type="time" value="${esc(sleepSettings().wake)}"></label><label class="field"><span>Training starts</span><input id="slGym" type="time" value="${esc(sleepSettings().gym)}"></label><label class="field"><span>Wake before training (min)</span><input id="slPrep" inputmode="numeric" value="${sleepSettings().prep}"></label></div>${NATIVE&&hc?`<button class="btn sm" data-sl="hcsettings">Health Connect settings</button>`:""}</div></details></section>`;
+  return h;
+}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-sl]");if(!a)return;const k=a.dataset.sl;
+  if(k==="connect")return hcConnect();
+  if(k==="sync"){a.textContent="Syncing…";return hcSync(true)}
+  if(k==="hcsettings"){try{HC().openHealthConnectSettings()}catch(err){toast("Open Health Connect from your phone's settings")}return}
+  if(k==="save"){const b=$("#slB").value,w=$("#slW").value;if(!b||!w){toast("Enter both times");return}
+    const t=today(),[wh,wm]=w.split(":").map(Number),[bh,bm]=b.split(":").map(Number);const end=new Date();end.setHours(wh,wm,0,0);const start=new Date(end);start.setHours(bh,bm,0,0);if(start>=end)start.setDate(start.getDate()-1);
+    const q=+$("#slQ").value||null,s=SL();s.n[t]={start:start.toISOString(),end:end.toISOString(),mins:Math.round((end-start)/6e4),deep:0,light:0,rem:0,awake:0,stages:false,src:"me",q};touch("sleep");render();toast("Logged "+hm(s.n[t].mins));return}
+});
+document.addEventListener("change",e=>{const t=e.target,m=D("meta");if(!["slNeed","slWake","slGym","slPrep"].includes(t.id))return;m.sl=Object.assign(sleepSettings(),{need:+$("#slNeed").value,wake:$("#slWake").value||"06:30",gym:$("#slGym").value||"07:00",prep:Math.max(0,Math.min(180,+$("#slPrep").value||30))});touch("meta");const y=scrollY;render();scrollTo(0,y)});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&NATIVE){const m=D("meta");if(m.hc&&m.hc.on&&(!m.hc.last||Date.now()-m.hc.last>20*60000))hcSync(false)}});
+
 /* ================= BOOT ================= */
 ensureStart();
 const cw=curWeek();
@@ -1190,6 +1293,7 @@ if(!["train","food","prog","body","plan"].includes(ui.tab))ui.tab="train";
 saveUI();render();tick();connect();
 if("serviceWorker" in navigator&&window.isSecureContext){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if(NATIVE){document.documentElement.classList.add("native");const m=D("meta");if(m.hc&&m.hc.on)setTimeout(()=>hcSync(false),1200)}
 addEventListener("resize",()=>{if((ui.tab==="prog"||ui.tab==="body")&&!busy())render()});
 }
 </script>
