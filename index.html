@@ -383,7 +383,7 @@ details.tools[open] summary::before{content:"▾ "}
 .chav{width:56px;height:56px;flex:none}
 .msgs{max-height:40vh;overflow:auto;margin:12px 0;display:flex;flex-direction:column;gap:6px}
 .msg{max-width:85%;padding:8px 11px;border-radius:14px;font-size:14px}
-.msg.tr{background:var(--p2);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.tr{background:var(--p2);align-self:flex-start;height:auto;overflow:visible;border-radius:14px;border-bottom-left-radius:4px}
 .msg.me{background:var(--acc);color:var(--accink);align-self:flex-end;border-bottom-right-radius:4px}
 .chgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
 .chpick{background:var(--p2);border:1px solid var(--line);border-radius:14px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -756,7 +756,7 @@ function renderBody(){
 function renderPlan(){
   const m=D("meta"),byDay={};DAYS.forEach(d=>byDay[DOW[d.id]]=d);const sp=new Set((m.profile&&m.profile.sportDays)||[]);
   let h=planCardHTML();
-  {const t=TR();h+=`<div class="card" style="margin-top:12px;display:flex;gap:12px;align-items:center"><div class="tdav">${t?charSVG(t.ch,"idle"):charSVG("pip","sleepy")}</div><div style="flex:1"><b>${t?esc(trName()):"No trainer yet"}</b><div class="mut" style="font-size:13px">${t?({hype:"Hype me up",tough:"Tough love",calm:"Calm and kind"}[tone()])+(t.off?" · hidden":""):"Pick a character to coach you"}</div></div><button class="btn sm ${t?"":"acc"}" data-tra="settings">${t?"Settings":"Meet your trainer"}</button></div>`}
+  {const t=TR();h+=`<div class="card" style="margin-top:12px;display:flex;gap:12px;align-items:center"><div class="tdav">${t?charSVG(t.ch,"idle"):charSVG("moss","sleepy")}</div><div style="flex:1"><b>${t?esc(trName()):"No trainer yet"}</b><div class="mut" style="font-size:13px">${t?CHARS[t.ch].d+(t.off?" · hidden":""):"Pick a character to coach you"}</div></div><button class="btn sm ${t?"":"acc"}" data-tra="settings">${t?"Settings":"Meet your trainer"}</button></div>`}
   h+=`<h3 class="blockh">This week</h3><div class="card"><div class="sched">${[1,2,3,4,5,6,0].map(d=>`<div class="${byDay[d]?"on":""}"><b>${DOWN[d]}</b>${byDay[d]?esc(byDay[d].name):sp.has(d)?"Sport":"Rest"}</div>`).join("")}</div><p class="mut" style="font-size:12.5px;margin:8px 0 0">${m.plan?"Leg days are kept apart, and away from the day before your sport.":"All sessions 7am. Upper and lower alternate Tuesday to Friday, and arms go on Sunday so your legs are fresh for basketball."}</p></div>`;
   h+=libraryHTML();
   h+=`<h3 class="blockh">Week by week</h3><div class="card plan">${WEEKS.map(w=>`<div class="w ${w.dl?"dl":""}"><b>${w.n}</b><div><h4>${esc(w.title)}</h4><p style="color:var(--ink)">${esc(effort(w))}</p><p>${esc(w.note)}</p></div></div>`).join("")}</div>`;
@@ -893,7 +893,7 @@ addEventListener("pointerup",e=>{if(!pdCk)return;const p=pdCk;pdCk=null;if(Math.
 addEventListener("pointercancel",()=>{pdCk=null},true);
 
 /* ---- diagnostics: errors are kept in your own private record so Claude can read them ---- */
-const APPV="h8-phase4";let diagQ=[],diagT=null,diagN=0;
+const APPV="h8-phase4c";let diagQ=[],diagT=null,diagN=0;
 function diag(k,m){try{if(diagN++>80)return;diagQ.push({k,m:String(m).slice(0,600),at:Date.now(),v:APPV});clearTimeout(diagT);diagT=setTimeout(sendDiag,2000)}catch(e){}}
 async function sendDiag(){
   if(mode!=="db"||!db||!diagQ.length)return;
@@ -1723,39 +1723,92 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-pq]");if(!
   openQuiz("program")});
 
 /* ================= PERSONAL TRAINER ================= */
-// Six original characters drawn in SVG. Moods: idle, cheer, think, sleepy.
+// Six original coaches, each with their own look, coaching voice and speaking voice.
 const CHARS={
- pip:{n:"Pip",d:"A bouncy blob",col:"#c5f45a"},bolt:{n:"Bolt",d:"A friendly robot",col:"#7fb3ff"},coach:{n:"Coach",d:"Cap, whistle, no excuses",col:"#f2b37a"},
- mochi:{n:"Mochi",d:"A chill cat",col:"#f2a65a"},koa:{n:"Koa",d:"A sleepy-eyed koala",col:"#a9b4bd"},rex:{n:"Rex",d:"A tiny dino",col:"#5fd08a"}
+ tank:{n:"Tank",d:"Rival · never impressed",tone:"tough"},
+ ash:{n:"Ash",d:"Discipline · few words",tone:"tough"},
+ buddy:{n:"Buddy",d:"Positive · pure hype",tone:"hype"},
+ vix:{n:"Vix",d:"Playful · loves to tease",tone:"hype"},
+ moss:{n:"Moss",d:"Chill · no rush",tone:"calm"},
+ spud:{n:"Spud",d:"Funny · totally deadpan",tone:"calm"}
 };
-function face(mood,ink){
-  const eyes=mood==="sleepy"?`<path d="M38 52q6 4 12 0M70 52q6 4 12 0" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
-   :mood==="think"?`<g class="tr-eyes"><circle cx="47" cy="50" r="5" fill="${ink}"/><circle cx="79" cy="50" r="5" fill="${ink}"/></g>`
-   :mood==="cheer"?`<path d="M38 54q6-8 12 0M70 54q6-8 12 0" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
-   :`<g class="tr-eyes"><ellipse cx="44" cy="51" rx="5" ry="6" fill="${ink}"/><ellipse cx="76" cy="51" rx="5" ry="6" fill="${ink}"/><circle cx="46" cy="49" r="1.6" fill="#fff"/><circle cx="78" cy="49" r="1.6" fill="#fff"/></g>`;
-  const mouth=mood==="cheer"?`<path d="M48 64q12 14 24 0z" fill="${ink}"/><path d="M53 69q7 4 14 0" fill="#ff8f8f"/>`:mood==="think"?`<path d="M54 68h12" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`:mood==="sleepy"?`<ellipse cx="60" cy="68" rx="4" ry="3" fill="${ink}"/>`:`<path d="M50 65q10 8 20 0" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
-  const cheeks=`<ellipse cx="35" cy="62" rx="5" ry="3" fill="#ff8f8f" opacity=".45"/><ellipse cx="85" cy="62" rx="5" ry="3" fill="#ff8f8f" opacity=".45"/>`;
-  const z=mood==="sleepy"?`<text x="92" y="22" font-size="16" font-weight="700" fill="${ink}" opacity=".7" class="tr-z">z</text>`:"";
-  return eyes+mouth+cheeks+z;
+// earlier coaches and other saved ids map onto the new six
+const LEGACY={pip:"buddy",bolt:"moss",coach:"tank",mochi:"vix",koa:"moss",rex:"ash",vegeta:"tank",zoro:"ash",guy:"buddy",yoruichi:"vix",kakashi:"moss",saitama:"spud"};
+const chKey=ch=>CHARS[ch]?ch:(LEGACY[ch]||"buddy");
+function face(mood,ink,o){
+  o=o||{};const ey=o.ey||51,my=o.my||65,ex=o.ex||16;const L=60-ex,R=60+ex;
+  const eyes=mood==="sleepy"||o.lazy&&mood==="idle"?`<path d="M${L-6} ${ey+1}q6 4 12 0M${R-6} ${ey+1}q6 4 12 0" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
+   :mood==="cheer"?`<path d="M${L-6} ${ey+3}q6-8 12 0M${R-6} ${ey+3}q6-8 12 0" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
+   :o.flat&&mood==="idle"?`<path d="M${L-5} ${ey}h10M${R-5} ${ey}h10" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`
+   :`<g class="tr-eyes" style="transform-origin:60px ${ey}px"><ellipse cx="${L}" cy="${ey}" rx="4.6" ry="5.6" fill="${ink}"/><ellipse cx="${R}" cy="${ey}" rx="4.6" ry="5.6" fill="${ink}"/><circle cx="${L+2}" cy="${ey-2}" r="1.5" fill="#fff"/><circle cx="${R+2}" cy="${ey-2}" r="1.5" fill="#fff"/></g>`;
+  const brows=o.brow?`<path d="M${L-8} ${ey-12}l14 5M${R+8} ${ey-12}l-14 5" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`:"";
+  const mouth=mood==="cheer"?`<path d="M${60-11} ${my-1}q11 13 22 0z" fill="${ink}"/>`:mood==="think"||o.flat?`<path d="M54 ${my+2}h12" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`:mood==="sleepy"?`<ellipse cx="60" cy="${my+2}" rx="4" ry="3" fill="${ink}"/>`:o.smirk?`<path d="M52 ${my+1}q9 6 16-3" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`:`<path d="M50 ${my}q10 8 20 0" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+  const z=mood==="sleepy"?`<text x="94" y="22" font-size="16" font-weight="700" fill="${ink}" opacity=".7" class="tr-z">z</text>`:"";
+  return brows+eyes+mouth+z;
 }
 function charSVG(ch,mood){
-  mood=mood||"idle";const ink="#1b2420";let body="";
-  if(ch==="bolt")body=`<rect x="57" y="4" width="6" height="14" rx="3" fill="#5b7fd6"/><circle cx="60" cy="5" r="6" fill="#f2b73f" class="tr-ant"/><rect x="18" y="18" width="84" height="74" rx="22" fill="#7fb3ff"/><rect x="26" y="30" width="68" height="50" rx="16" fill="#dfeeff"/><rect x="8" y="44" width="10" height="20" rx="5" fill="#5b7fd6"/><rect x="102" y="44" width="10" height="20" rx="5" fill="#5b7fd6"/>`;
-  else if(ch==="coach")body=`<circle cx="60" cy="56" r="40" fill="#f2b37a"/><path d="M20 44q40-44 80 0z" fill="#c8243a"/><rect x="58" y="36" width="58" height="9" rx="4.5" fill="#a81d30"/><circle cx="60" cy="12" r="5" fill="#fff"/><path d="M60 96v8" stroke="#444" stroke-width="2"/><circle cx="60" cy="108" r="6" fill="#ddd" stroke="#444" stroke-width="2"/>`;
-  else if(ch==="mochi")body=`<path d="M24 34L30 6l22 20zM96 34L90 6 68 26z" fill="#f2a65a"/><path d="M30 14l4 12 8-4zM90 14l-4 12-8-4z" fill="#ffd2a8"/><ellipse cx="60" cy="58" rx="44" ry="38" fill="#f2a65a"/><ellipse cx="60" cy="66" rx="26" ry="18" fill="#ffd9b5"/><path d="M14 60h14M14 68h14M92 60h14M92 68h14" stroke="#7a4a20" stroke-width="2" stroke-linecap="round"/>`;
-  else if(ch==="koa")body=`<circle cx="22" cy="36" r="20" fill="#a9b4bd"/><circle cx="98" cy="36" r="20" fill="#a9b4bd"/><circle cx="22" cy="36" r="11" fill="#e8d4d8"/><circle cx="98" cy="36" r="11" fill="#e8d4d8"/><ellipse cx="60" cy="58" rx="40" ry="38" fill="#a9b4bd"/><ellipse cx="60" cy="62" rx="9" ry="12" fill="#4a4f55"/>`;
-  else if(ch==="rex")body=`<path d="M30 22l8-14 8 14M50 14l8-14 8 14M72 18l8-14 8 14" fill="#3fa86a"/><rect x="16" y="18" width="88" height="80" rx="34" fill="#5fd08a"/><ellipse cx="60" cy="74" rx="28" ry="16" fill="#c9f2d6"/><path d="M8 70q8-4 10 6M112 70q-8-4-10 6" stroke="#3fa86a" stroke-width="6" stroke-linecap="round" fill="none"/>`;
-  else body=`<path d="M60 10c30 0 48 22 48 50s-18 40-48 40-48-12-48-40 18-50 48-50z" fill="#c5f45a"/><ellipse cx="44" cy="26" rx="10" ry="5" fill="#fff" opacity=".35"/>`;
-  const f=ch==="koa"?face(mood,ink).replace('<path d="M50 65q10 8 20 0"','<path d="M50 78q10 8 20 0"'):face(mood,ink);
-  return `<svg viewBox="0 0 120 116" class="trsvg ${mood}" aria-hidden="true">${body}${f}</svg>`;
+  mood=mood||"idle";ch=chKey(ch);const ink="#1b2420";let b="",o={};
+  if(ch==="tank"){o={brow:1,ey:52,my:86,ex:20};b=`<path d="M16 44L8 26l16 8zM104 44l8-18-16 8z" fill="#7d8792"/><ellipse cx="60" cy="62" rx="44" ry="40" fill="#9aa5b0"/><ellipse cx="60" cy="80" rx="24" ry="16" fill="#b8c1ca"/><path d="M54 66Q58 50 61 36Q65 52 66 66z" fill="#eadfc8"/><circle cx="53" cy="78" r="2.4" fill="${ink}"/><circle cx="67" cy="78" r="2.4" fill="${ink}"/><rect x="18" y="38" width="84" height="7" rx="3.5" fill="#c8243a"/>`}
+  else if(ch==="ash"){o={ey:54,my:72,flat:1};b=`<path d="M22 38L28 4l22 26zM98 38L92 4 70 30z" fill="#4c5560"/><path d="M30 14l6 16 8-4zM90 14l-6 16-8-4z" fill="#2c333a"/><path d="M60 22c28 0 44 18 44 42 0 26-20 38-44 38S16 90 16 64c0-24 16-42 44-42z" fill="#5c6671"/><path d="M60 52c14 0 22 10 22 22 0 12-10 20-22 20s-22-8-22-20c0-12 8-22 22-22z" fill="#d7dce1"/><ellipse cx="60" cy="68" rx="6" ry="4.5" fill="${ink}"/><path d="M32 46l12 4M88 46l-12 4" stroke="#d7dce1" stroke-width="3" stroke-linecap="round"/>`;o.my=78}
+  else if(ch==="buddy"){o={ey:52,my:72};b=`<path d="M18 36Q4 54 12 82Q22 88 28 70z" fill="#c98a3a"/><path d="M102 36Q116 54 108 82Q98 88 92 70z" fill="#c98a3a"/><ellipse cx="60" cy="60" rx="40" ry="40" fill="#e9b45c"/><ellipse cx="60" cy="76" rx="20" ry="15" fill="#f6dba7"/><ellipse cx="60" cy="66" rx="7" ry="5" fill="${ink}"/>${mood==="cheer"?`<path d="M56 86q4 12 8 0z" fill="#ff7f86"/>`:""}<circle cx="34" cy="64" r="5" fill="#ff8f8f" opacity=".45"/><circle cx="86" cy="64" r="5" fill="#ff8f8f" opacity=".45"/>`;o.my=76}
+  else if(ch==="vix"){o={ey:54,my:72,smirk:1};b=`<path d="M20 44L22 6l28 22zM100 44l-2-38-28 22z" fill="#e8743a"/><path d="M26 16l4 18 12-6zM94 16l-4 18-12-6z" fill="#fbe2cf"/><path d="M60 24c30 0 46 18 46 40 0 18-22 36-46 36S14 82 14 64c0-22 16-40 46-40z" fill="#e8743a"/><path d="M14 62c10 2 24 8 46 34 22-26 36-32 46-34-4 22-24 38-46 38S18 84 14 62z" fill="#fbe2cf"/><ellipse cx="60" cy="72" rx="5" ry="3.6" fill="${ink}"/>`;o.my=80}
+  else if(ch==="moss"){o={ey:56,my:74,lazy:1};b=`<ellipse cx="60" cy="60" rx="44" ry="42" fill="#8c7a63"/><ellipse cx="60" cy="64" rx="34" ry="30" fill="#d9c7aa"/><path d="M30 52q14-12 26 2q-12 10-26-2zM90 52q-14-12-26 2q12 10 26-2z" fill="#5b4a37"/><ellipse cx="60" cy="66" rx="6" ry="4" fill="${ink}"/><path d="M38 20q6-8 12 0M52 16q6-8 12 0M66 18q6-8 12 0" stroke="#6aa56a" stroke-width="4" fill="none" stroke-linecap="round"/>`;o.my=78}
+  else {o={ey:50,my:68,flat:1};b=`<path d="M60 10c30 0 44 20 44 46 0 30-16 50-44 50S14 88 16 56C18 28 32 10 60 10z" fill="#c9a26b"/><circle cx="36" cy="36" r="3" fill="#a8824e"/><circle cx="84" cy="84" r="3.4" fill="#a8824e"/><circle cx="90" cy="40" r="2.4" fill="#a8824e"/><circle cx="30" cy="80" r="2.6" fill="#a8824e"/><path d="M40 92q20 8 40 0" stroke="#a8824e" stroke-width="2" fill="none"/>`}
+  return `<svg viewBox="0 0 120 116" class="trsvg ${mood}" aria-hidden="true">${b}${face(mood,ink,o)}</svg>`;
 }
-const TR=()=>D("meta").tr||null;
-const trName=()=>{const t=TR();return t&&t.name||(t?CHARS[t.ch].n:"Coach")};
+const ps=n=>n===1?"":"s";
+// sign-offs added now and then, in each coach's own way
+const TAGS={tank:[" Hmph."," Don't make me wait."," I'm still stronger, by the way."],ash:[" ..."," Again tomorrow."],buddy:[" LET'S GOOO!"," Best day ever!"," 🐾"],vix:[" Try to keep up."," Cute effort."," 😏"],moss:[" No rush."," Anyway... nap time."],spud:[" Wow."," Riveting."," I'm a potato, by the way."]};
+const VO={
+ tank:{hi:a=>`Tank. I'm the rival you didn't ask for${a.nm?", "+a.nm:""}. Every rep you skip, I'm doing two. Let's see if you can keep up.`,open:"What. Make it quick, I'm mid-set.",
+  pr:a=>`${a.name}: ${a.w} kg × ${a.r}. New best. ...Fine. That was decent. Don't get comfortable.`,fin:a=>`${a.sets} sets${a.prs?", "+a.prs+" new best"+ps(a.prs):""}. Not bad. I did more. Eat your protein.`,
+  morning:a=>`Up${a.nm?", "+a.nm:""}. Check in. I've been awake for hours.`,today:a=>`${a.day} today. ${a.dl?"Deload. Easy weights, and no, that doesn't mean slack.":"Skip it and I win."}`,
+  hiRd:a=>`Readiness ${a.sc}. Good. Now prove it under the bar.`,loRd:a=>`Readiness ${a.sc}. Ugh. Even I take a light day sometimes. Switch ${a.day} to the lighter version?`,
+  sore:"Sore? That's the price of getting stronger. Do the mobility work. Then stop complaining.",short:"No time? One hard set each. Half effort is still zero effort.",tired:"Tired is a feeling, not a reason. Check in and we'll see what you've actually got.",
+  moti:a=>`${a.tot} session${ps(a.tot)}. Is that your limit? Because I'm nowhere near mine. Get moving.`,bed:a=>`Lights out by ${a.time}. I sleep like a champion. So should you.`},
+ ash:{hi:"Ash. I don't talk much. Show up. Do the work. Every day.",open:"Mm. What is it?",
+  pr:a=>`${a.name}: ${a.w} × ${a.r}. Good. Now make it feel easy.`,fin:a=>`${a.sets} sets${a.prs?", "+a.prs+" new best"+ps(a.prs):""}. Done. Same time tomorrow.`,
+  morning:"Morning. Check in. Then we work.",today:a=>`${a.day}. ${a.dl?"Deload. Stay sharp, go light.":"No skipping."}`,
+  hiRd:a=>`Readiness ${a.sc}. Ready. Go.`,loRd:a=>`Readiness ${a.sc}. Fighting tired is how you get hurt. Lighter ${a.day} today?`,
+  sore:"Pain is part of it. Twelve minutes of mobility. Then keep going.",short:"One set each. Full focus. Short and sharp beats long and sloppy.",tired:"Check in first. Train smart, not stubborn.",
+  moti:a=>`${a.tot} session${ps(a.tot)}. Discipline is a promise to yourself. Keep it.`,bed:a=>`Bed by ${a.time}. Rest is training.`},
+ buddy:{hi:a=>`HI${a.nm?" "+a.nm.toUpperCase():""}!! I'm Buddy and I am SO excited to train with you!! This is the best day of my LIFE!`,open:"You're here!! Hi hi hi! What do you need?",
+  pr:a=>`NEW PR!! ${a.name}, ${a.w} kg × ${a.r}!! I'm doing zoomies right now!! 🐾`,fin:a=>`WORKOUT DONE!! ${a.sets} sets${a.prs?" and "+a.prs+" PR"+ps(a.prs):""}!! You're the GOODEST lifter!`,
+  morning:a=>`GOOD MORNING${a.nm?" "+a.nm.toUpperCase():""}!! How'd you sleep?? Check in with me!`,today:a=>`It's ${a.day} day!! ${a.dl?"Deload week, nice and easy, still fun!":"Let's GOOOO!"}`,
+  hiRd:a=>`Readiness ${a.sc}!! You're FULL of energy! Go chase some PRs!!`,loRd:a=>`Readiness ${a.sc}. Aww, low battery day. Want me to switch ${a.day} to the lighter version? Still counts!!`,
+  sore:"Sore means you WORKED!! A 12-minute hips and back session will feel SO good!",short:"Short on time? No problem!! One set each, still a WIN!",tired:"Low energy? Let's check in together and find the right session!",
+  moti:a=>`You've done ${a.tot} session${ps(a.tot)}!! You're unstoppable!! I believe in you SO much!`,bed:a=>`Bedtime by ${a.time}! Sleep makes muscles! Sweet dreams!!`},
+ vix:{hi:a=>`Well, well${a.nm?", "+a.nm:""}. I'm Vix. I'll be watching every rep, so try to look good doing it.`,open:"Oh, you came to me? Cute. What do you need?",
+  pr:a=>`${a.name}, ${a.w} × ${a.r}? A new best. Okay... I'm a little impressed. Don't let it go to your head.`,fin:a=>`${a.sets} sets${a.prs?" and "+a.prs+" new best"+ps(a.prs):""}. Not bad at all. I might even brag about you.`,
+  morning:a=>`Morning${a.nm?", "+a.nm:""}. Check in, and be honest. I can tell when you're fibbing.`,today:a=>`${a.day} today. ${a.dl?"Deload, so go easy. I'll allow it.":"Don't keep me waiting."}`,
+  hiRd:a=>`Readiness ${a.sc}. Ooh, someone's feeling good. Show me.`,loRd:a=>`Readiness ${a.sc}. You look tired. Lighter ${a.day} today? I won't tell anyone.`,
+  sore:"Sore already? Adorable. Twelve minutes of mobility, then we'll see.",short:"In a hurry? One set each. Quick and pretty, that's my style.",tired:"Low energy? Check in and I'll decide how hard to tease you today.",
+  moti:a=>`${a.tot} session${ps(a.tot)}. Honestly? You're more fun to watch every week.`,bed:a=>`Bed by ${a.time}. Beauty sleep is a real thing, you know.`},
+ moss:{hi:"Hey... I'm Moss. No rush. We'll get you there, one slow step at a time.",open:"Mm... oh, hey. What's up?",
+  pr:a=>`${a.name}, ${a.w} × ${a.r}... a new best. Nice. Told you it'd come.`,fin:a=>`${a.sets} sets${a.prs?", "+a.prs+" new best"+ps(a.prs):""}... done. That deserves a long rest.`,
+  morning:"Morning... no rush. Check in whenever you're ready.",today:a=>`${a.day} today. ${a.dl?"Deload week. My favourite kind.":"Take it steady."}`,
+  hiRd:a=>`Readiness ${a.sc}. You're well rested. Enjoy it.`,loRd:a=>`Readiness ${a.sc}. Let's take it easy... lighter ${a.day} today?`,
+  sore:"Sore? Slow down a bit... twelve minutes of gentle mobility. Breathe.",short:"Short on time? That's fine. One set each. Still counts.",tired:"Low energy... same. Let's check in and go gentle.",
+  moti:a=>`${a.tot} session${ps(a.tot)}. Slow and steady. You're doing great.`,bed:a=>`Lights out by ${a.time}... honestly, sleep is the best part.`},
+ spud:{hi:"I'm Spud. A potato. I will be your trainer. Neither of us expected this.",open:"Oh. Hello. What is it.",
+  pr:a=>`${a.name}: ${a.w} × ${a.r}. A new best. I would clap, but I have no hands.`,fin:a=>`${a.sets} sets${a.prs?", "+a.prs+" new best"+ps(a.prs):""}. Workout done. I'm proud of you. This is my proud face.`,
+  morning:"Morning. Check in. I've been sitting in the pantry all night.",today:a=>`${a.day} today. ${a.dl?"Deload week. Light weights. Very relaxing. Like being a potato.":"Go lift. I'll be here. Obviously."}`,
+  hiRd:a=>`Readiness ${a.sc}. That's a lot. Try not to overdo it. Or do. I'm a potato.`,loRd:a=>`Readiness ${a.sc}. You look like a mashed potato. Lighter ${a.day} today?`,
+  sore:"Sore. Yes. That happens. Do twelve minutes of mobility. I'd join but I roll everywhere.",short:"No time. One set each. Done. Efficient. Like a microwave potato.",tired:"Tired. Me too. Every day. Check in.",
+  moti:a=>`${a.tot} session${ps(a.tot)}. Most people quit. You didn't. That's honestly impressive. I'm not joking. I can't joke.`,bed:a=>`Bed by ${a.time}. Rest is important. I rest constantly.`}
+};
+function V(k,a){const t=TR();if(!t)return null;const f=(VO[t.ch]||{})[k];if(!f)return null;const r=typeof f==="function"?f(a||{}):f;return Array.isArray(r)?pick(r):r}
+// each coach's speaking voice: pitch, pace and voice type
+const VX={tank:{p:.7,r:1.1,g:"m"},ash:{p:.5,r:.85,g:"m"},buddy:{p:1.4,r:1.25,g:"m"},vix:{p:1.05,r:.95,g:"f"},moss:{p:.8,r:.75,g:"m"},spud:{p:.95,r:.8,g:"m"}};
+try{if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener("voiceschanged",()=>speechSynthesis.getVoices())}}catch(e){}
+function trVoice(u,ch){const x=VX[chKey(ch)];if(!x)return;u.pitch=x.p;u.rate=x.r;try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return;const F=/female|samantha|victoria|karen|zira|susan|tessa|moira|fiona|serena|allison|ava|kate|libby|sonia|jenny|aria/i,M=/\bmale|daniel|david|alex|fred|tom|aaron|arthur|oliver|ryan|george|mark|rishi|gordon/i;const v=x.g==="f"?vs.find(v=>F.test(v.name)):vs.find(v=>M.test(v.name)&&!/female/i.test(v.name));if(v)u.voice=v}catch(e){}}
+const TR=()=>{const t=D("meta").tr||null;if(t&&!CHARS[t.ch]){t.ch=chKey(t.ch);t.name=CHARS[t.ch].n}return t};
+const trName=()=>{const t=TR();return t?CHARS[t.ch].n:"Coach"};
 const userName=()=>{const p=D("meta").profile;return p&&p.name?p.name:""};
-const tone=()=>{const p=D("meta").profile;return p&&p.style||"hype"};
-// a line in each coaching style: [hype, tough, calm]
-function L3(h,t,c){return {hype:h,tough:t,calm:c}[tone()]||h}
+const tone=()=>{const t=TR();return t&&CHARS[t.ch]?CHARS[t.ch].tone:"hype"};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+function L3(h,t,c){const r={hype:h,tough:t,calm:c}[tone()]||h;if(typeof r!=="string")return r;const tr=TR(),tg=tr&&TAGS[tr.ch];return tg&&Math.random()<.3?r+pick(tg):r}
+
 
 /* ---- check-ins, readiness, steps, water helpers ---- */
 const CI=()=>{const s=SL();s.ci=s.ci||{};return s.ci};
@@ -1772,7 +1825,7 @@ function trSay(text,opts){
   if(opts.once){const k=saidKey();if(k[opts.once])return;k[opts.once]=1;D("meta").t=Date.now()}
   trLog.push({t:Date.now(),from:"tr",text,acts:opts.acts||null});trLog=trLog.slice(-40);try{localStorage.setItem("h8-trlog",JSON.stringify(trLog))}catch(e){}
   trQ.push({text,mood:opts.mood||"idle",acts:opts.acts||null,ms:opts.ms||6500});if(!trBusy)trNext();
-  if(TR().voice)try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text.replace(/[^\w\s.,!?'’-]/g,""));speechSynthesis.speak(u)}}catch(e){}
+  if(TR().voice)try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text.replace(/[^\w\s.,!?'’-]/g,""));trVoice(u,TR().ch);speechSynthesis.speak(u)}}catch(e){}
 }
 function trNext(){
   const el=$("#trb"),bb=$("#trBubble");if(!el||!trQ.length){trBusy=false;if(bb)bb.classList.remove("on");trMood("idle");return}
@@ -1789,13 +1842,13 @@ function trEvent(type,d){
   if(!TR())return;const nm=userName(),hey=nm?nm+", ":"";
   try{
   if(type==="set"){
-    if(d.pr)return trSay(L3(pick([`NEW PR on ${d.name}! ${d.w} kg × ${d.r}. Let's gooo!`,`${d.name} best ever! ${d.w} × ${d.r}! 🔥`]),`New best on ${d.name}: ${d.w} × ${d.r}. Now back it up next week.`,`That's your best ${d.name} yet. Lovely work.`),{mood:"cheer"});
+    if(d.pr)return trSay(V("pr",d)||L3(pick([`NEW PR on ${d.name}! ${d.w} kg × ${d.r}. Let's gooo!`,`${d.name} best ever! ${d.w} × ${d.r}! 🔥`]),`New best on ${d.name}: ${d.w} × ${d.r}. Now back it up next week.`,`That's your best ${d.name} yet. Lovely work.`),{mood:"cheer"});
     if(d.moreReps>0)return trSay(L3(`Nice job! ${d.moreReps} more rep${d.moreReps>1?"s":""} than last time on ${d.name}!`,`+${d.moreReps} rep${d.moreReps>1?"s":""} on ${d.name}. That's progress. Keep it coming.`,`${d.moreReps} more rep${d.moreReps>1?"s":""} than last time on ${d.name}. Steady progress.`),{mood:"cheer",once:"rep-"+d.id+"-"+d.i});
     if(d.moreKg>0)return trSay(L3(`Up ${fmtKg(d.moreKg)} kg on ${d.name}! Stronger already 💪`,`${fmtKg(d.moreKg)} kg heavier on ${d.name}. Good. Own it.`,`${fmtKg(d.moreKg)} kg more on ${d.name} than last time. Nicely done.`),{mood:"cheer",once:"kg-"+d.id});
     if(d.exDone)return trSay(pick(L3(["One down! Next exercise 👊","That's the exercise done. Keep the energy up!"],["Done. Next one. Don't drop the pace.","Exercise complete. Moving on."],["Exercise done. Take your rest, then onto the next."])),{once:"ex-"+d.id});
     return;
   }
-  if(type==="finish")return trSay(L3(`Workout DONE${nm?", "+nm:""}! ${d.sets} sets, ${d.prs?d.prs+" PR"+(d.prs>1?"s":"")+" ":""}in ${d.mins||"–"} min. Proud of you!`,`Session done: ${d.sets} sets${d.prs?", "+d.prs+" PRs":""}. That's how it's done. Eat your protein.`,`All done. ${d.sets} sets today${d.prs?" and "+d.prs+" new best"+(d.prs>1?"s":""):""}. Rest up well.`),{mood:"cheer",once:"fin-"+d.day});
+  if(type==="finish")return trSay(V("fin",d)||L3(`Workout DONE${nm?", "+nm:""}! ${d.sets} sets, ${d.prs?d.prs+" PR"+(d.prs>1?"s":"")+" ":""}in ${d.mins||"–"} min. Proud of you!`,`Session done: ${d.sets} sets${d.prs?", "+d.prs+" PRs":""}. That's how it's done. Eat your protein.`,`All done. ${d.sets} sets today${d.prs?" and "+d.prs+" new best"+(d.prs>1?"s":""):""}. Rest up well.`),{mood:"cheer",once:"fin-"+d.day});
   if(type==="flow")return trSay(L3("Pilates done! Your body says thank you 🧘","Mobility work done. That's what keeps you lifting long term.","Lovely session. Notice how much looser you feel."),{mood:"cheer"});
   if(type==="water"&&d.hit)return trSay(L3("Water goal smashed! 💧","Water goal hit. Good habits win.","You've reached your water goal for today."),{mood:"cheer",once:"water"});
   if(type==="steps"&&d.hit)return trSay(L3(`${d.steps.toLocaleString()} steps! Goal crushed 👟`,`Step goal done: ${d.steps.toLocaleString()}. Keep moving.`,`You've hit your step goal today. Nice and active.`),{mood:"cheer",once:"steps"});
@@ -1807,10 +1860,10 @@ function trEvent(type,d){
 function trDaily(){
   const t=TR();if(!t||t.off)return;const h=new Date().getHours(),nm=userName(),ci=CI()[today()];
   const d=DAYS.find(x=>DOW[x.id]===new Date().getDay());const wk=WEEKS[curWeek()-1];
-  if(h<12&&!ci){return trSay(L3(`Morning${nm?" "+nm:""}! ☀️ How did you sleep?`,`Morning${nm?" "+nm:""}. Quick check-in before we train.`,`Good morning${nm?" "+nm:""}. How are you feeling today?`),{once:"ci",acts:[["Check in","ci"],["Later","no"]]})}
-  if(d&&!sessDone(curWeek(),d.id)&&h<20){trSay(L3(`Today is ${d.name}! ${wk.dl?"Deload week, nice and easy.":"Let's make it count 🔥"}`,`${d.name} today. ${wk.dl?"Deload: light weights, no ego.":"No skipping."}`,`${d.name} is on today's plan${wk.dl?". It's a deload week, so keep it light":""}.`),{once:"today"})}
+  if(h<12&&!ci){return trSay(V("morning",{nm})||L3(`Morning${nm?" "+nm:""}! ☀️ How did you sleep?`,`Morning${nm?" "+nm:""}. Quick check-in before we train.`,`Good morning${nm?" "+nm:""}. How are you feeling today?`),{once:"ci",acts:[["Check in","ci"],["Later","no"]]})}
+  if(d&&!sessDone(curWeek(),d.id)&&h<20){trSay(V("today",{day:d.name,dl:wk.dl})||L3(`Today is ${d.name}! ${wk.dl?"Deload week, nice and easy.":"Let's make it count 🔥"}`,`${d.name} today. ${wk.dl?"Deload: light weights, no ego.":"No skipping."}`,`${d.name} is on today's plan${wk.dl?". It's a deload week, so keep it light":""}.`),{once:"today"})}
   if(h>=18){const t2=SL();try{const g=goals(),tt=totals(peekDay(today()));if(tt.kcal>0&&tt.p<g.p*0.7)trSay(L3(`You're at ${Math.round(tt.p)} g protein. ${Math.round(g.p-tt.p)} g to go! Greek yoghurt or a shake will do it.`,`Protein's short by ${Math.round(g.p-tt.p)} g. Fix it before bed.`,`About ${Math.round(g.p-tt.p)} g protein left for today, if you'd like to top up.`),{once:"protein",mood:"think",acts:[["Meal ideas","nrecs"],["Later","no"]]})}catch(e){}
-    const p=bedtimePlan(),mins=(p.bed-new Date())/60000;if(mins>0&&mins<75)trSay(L3(`Lights out by ${clock(p.bed)} tonight for 8 hours 😴`,`Bed by ${clock(p.bed)}. Recovery is training too.`,`Wind down soon. Lights out by ${clock(p.bed)} gets you a full night.`),{once:"bed",mood:"sleepy"})}
+    const p=bedtimePlan(),mins=(p.bed-new Date())/60000;if(mins>0&&mins<75)trSay(V("bed",{time:clock(p.bed)})||L3(`Lights out by ${clock(p.bed)} tonight for 8 hours 😴`,`Bed by ${clock(p.bed)}. Recovery is training too.`,`Wind down soon. Lights out by ${clock(p.bed)} gets you a full night.`),{once:"bed",mood:"sleepy"})}
   const g=stepGoal();if(g&&todaySteps()>=g)trEvent("steps",{hit:1,steps:todaySteps()});
   try{const ad=adaptive(),m=D("meta");if(ad&&ad.nk&&!(m.adapt&&m.adapt.wk===mondayOf(parseD(today()))))trSay(L3(`Weekly calorie check is in! I'd move you to ${ad.nk.toLocaleString()} kcal.`,`Calorie check: change to ${ad.nk.toLocaleString()} kcal. Have a look.`,`Your weekly calorie check suggests ${ad.nk.toLocaleString()} kcal. Take a look when you can.`),{once:"adapt",mood:"think",acts:[["See it","nadapt"],["Later","no"]]})}catch(e){}
   if(new Date().getDay()===0&&h>=16||new Date().getDay()===1){const wkKey=mondayOf(addDays(today(),new Date().getDay()===1?-1:0));if(D("meta").reviewSeen!==wkKey)trSay(L3("Your week in review is ready! 📊","Weekly review's ready. Let's see how you did.","Your weekly review is ready when you are."),{once:"review",acts:[["See my week","review"],["Later","no"]]})}
@@ -1826,18 +1879,16 @@ function openChat(){
   const ci=CI()[today()],sc=readiness(ci);
   const log=trLog.slice(-8).map(m=>`<div class="msg ${m.from}">${esc(m.text)}</div>`).join("");
   sheet(`<div class="chath"><div class="chav">${charSVG(t.ch,"idle")}</div><div><h3>${esc(trName())}</h3><span class="mut">Your trainer${sc!=null?` · today's readiness ${sc}`:""}</span></div></div>
-   <div class="msgs">${log||`<div class="msg tr">${esc(L3(`Hey${userName()?" "+userName():""}! I'm ${trName()}. Tap a button and I'll sort it out.`,`I'm ${trName()}. Tell me what's going on.`,`Hi, I'm ${trName()}. How can I help today?`))}</div>`}</div>
+   <div class="msgs">${log||`<div class="msg tr">${esc(V("open")||L3(`Hey${userName()?" "+userName():""}! I'm ${trName()}. Tap a button and I'll sort it out.`,`I'm ${trName()}. Tell me what's going on.`,`Hi, I'm ${trName()}. How can I help today?`))}</div>`}</div>
    <div class="chips">${[["How I feel today","ci"],["What should I eat?","eat"],["I'm sore","sore"],["Short on time","short"],["Low energy","tired"],["Motivate me","moti"],["My week","review"],["Trainer settings","settings"]].map(([l,a])=>`<button class="chip" data-tra="${a}">${l}</button>`).join("")}</div>`);
   const ms=document.querySelector("#sheetBox .msgs");if(ms)ms.scrollTop=ms.scrollHeight;
 }
 function reply(text,acts){trLog.push({t:Date.now(),from:"tr",text});trLog=trLog.slice(-40);try{localStorage.setItem("h8-trlog",JSON.stringify(trLog))}catch(e){}openChat();if(acts){const c=document.querySelector("#sheetBox .chips");if(c)c.insertAdjacentHTML("beforebegin",`<div class="tracts" style="margin:0 0 10px">${acts.map(([l,a])=>`<button class="btn sm acc" data-tra="${a}">${l}</button>`).join("")}</div>`)}}
 function userSaid(t){trLog.push({t:Date.now(),from:"me",text:t})}
 function openPicker(){
-  const t=TR()||{},sel=t.ch||"pip";
-  sheet(`<h3>Meet your trainer</h3><p class="mut" style="margin:0 0 8px">Pick a character and give them a name. They'll cheer you on through the week.</p>
+  const t=TR()||{},sty=(D("meta").profile||{}).style,sel=t.ch?chKey(t.ch):({tough:"tank",calm:"moss"}[sty]||"buddy");
+  sheet(`<h3>Meet your trainer</h3><p class="mut" style="margin:0 0 8px">Pick the coach for what you need. Each one coaches you in their own voice.</p>
    <div class="chgrid">${Object.entries(CHARS).map(([k,c])=>`<button class="chpick" data-trpick="${k}" aria-pressed="${k===sel}">${charSVG(k,k===sel?"cheer":"idle")}<b>${c.n}</b><span>${c.d}</span></button>`).join("")}</div>
-   <label class="field"><span>Your trainer's name</span><input id="trNm" maxlength="16" value="${esc(t.name||CHARS[sel].n)}"></label>
-   <label class="field"><span>Coaching style</span><select id="trSt">${[["hype","Hype me up"],["tough","Tough love"],["calm","Calm and kind"]].map(([v,l])=>`<option value="${v}" ${tone()===v?"selected":""}>${l}</option>`).join("")}</select></label>
    <label style="display:flex;gap:8px;align-items:center;margin:6px 0 12px;font-size:14px"><input type="checkbox" id="trVo" ${t.voice?"checked":""}> Read messages aloud</label>
    <button class="btn acc" style="width:100%;min-height:48px" data-trsave="1">${t.ch?"Save":"Start training with them"}</button>
    ${t.ch?`<button class="btn ghost" style="width:100%;margin-top:8px" data-tra="hide">${t.off?"Show":"Hide"} the floating trainer</button>`:""}`);
@@ -1856,8 +1907,8 @@ function openCheckin(){
 function saveCheckin(){
   const c=window.__ci||{};c.sleep=num($("#ciSl").value);const sc=readiness(c);c.score=sc;c.at=Date.now();CI()[today()]=c;touch("sleep");closeSheet();render();
   const d=DAYS.find(x=>DOW[x.id]===new Date().getDay());const s=d?S(curWeek(),d.id):null;
-  if(sc<50&&d&&d.type!=="flow"&&!s.fin){trSay(L3(`Readiness ${sc}. Your body needs a lighter one today. Want me to switch ${d.name} to 1 set per exercise?`,`Readiness ${sc}. Smart move today is the lighter version. Switch it?`,`Readiness ${sc} today. Let's go easier. Shall I switch to the lighter version?`),{mood:"think",acts:[["Yes, lighter","light:"+d.id],["Keep it full","no"]]})}
-  else if(sc>=75)trSay(L3(`Readiness ${sc}! You're primed. Go chase some PRs today 🔥`,`Readiness ${sc}. No excuses today. Push it.`,`Readiness ${sc}. You're well recovered. Enjoy the session.`),{mood:"cheer"});
+  if(sc<50&&d&&d.type!=="flow"&&!s.fin){trSay(V("loRd",{sc,day:d.name})||L3(`Readiness ${sc}. Your body needs a lighter one today. Want me to switch ${d.name} to 1 set per exercise?`,`Readiness ${sc}. Smart move today is the lighter version. Switch it?`,`Readiness ${sc} today. Let's go easier. Shall I switch to the lighter version?`),{mood:"think",acts:[["Yes, lighter","light:"+d.id],["Keep it full","no"]]})}
+  else if(sc>=75)trSay(V("hiRd",{sc})||L3(`Readiness ${sc}! You're primed. Go chase some PRs today 🔥`,`Readiness ${sc}. No excuses today. Push it.`,`Readiness ${sc}. You're well recovered. Enjoy the session.`),{mood:"cheer"});
   else trSay(L3(`Readiness ${sc}. Solid. Normal session, good form, let's get it.`,`Readiness ${sc}. Train as planned.`,`Readiness ${sc}. A normal session today. Listen to your body.`));
 }
 function weekReview(){
@@ -1882,8 +1933,8 @@ function weekReview(){
 document.addEventListener("click",e=>{
   if(e.target.closest("#trChar"))return openChat();
   const pk=e.target.closest("[data-trpick]");if(pk){window.__trSel=pk.dataset.trpick;document.querySelectorAll("[data-trpick]").forEach(b=>{const on=b===pk;b.setAttribute("aria-pressed",on);b.querySelector("svg").outerHTML=charSVG(b.dataset.trpick,on?"cheer":"idle")});const nm=$("#trNm");if(nm&&Object.values(CHARS).some(c=>c.n===nm.value))nm.value=CHARS[pk.dataset.trpick].n;return}
-  if(e.target.closest("[data-trsave]")){const m=D("meta"),first=!m.tr;m.tr=Object.assign(m.tr||{},{ch:window.__trSel||"pip",name:($("#trNm").value||"").trim().slice(0,16)||CHARS[window.__trSel||"pip"].n,voice:$("#trVo").checked});m.profile=Object.assign(m.profile||{},{style:$("#trSt").value});touch("meta");closeSheet();trInit();render();
-    trSay(L3(`Hi${userName()?" "+userName():""}! I'm ${trName()}, your trainer. Let's build something great 💪`,`I'm ${trName()}. I'll keep you honest. Let's work.`,`Hi, I'm ${trName()}. I'm here to help, one day at a time.`),{mood:"cheer"});if(first)setTimeout(trDaily,7500);return}
+  if(e.target.closest("[data-trsave]")){const m=D("meta"),first=!m.tr;const ck=chKey(window.__trSel||"buddy");m.tr=Object.assign(m.tr||{},{ch:ck,name:CHARS[ck].n,voice:$("#trVo").checked});touch("meta");closeSheet();trInit();render();
+    trSay(V("hi",{nm:userName()})||L3(`Hi${userName()?" "+userName():""}! I'm ${trName()}, your trainer. Let's build something great 💪`,`I'm ${trName()}. I'll keep you honest. Let's work.`,`Hi, I'm ${trName()}. I'm here to help, one day at a time.`),{mood:"cheer"});if(first)setTimeout(trDaily,7500);return}
   const ci=e.target.closest("[data-ci]");if(ci){const k=ci.dataset.ci,v=k==="sore"?ci.dataset.v:+ci.dataset.v;window.__ci[k]=v;ci.parentNode.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===ci));return}
   if(e.target.closest("[data-cisave]"))return saveCheckin();
   const a=e.target.closest("[data-tra]");if(!a)return;const k=a.dataset.tra;$("#trBubble")&&$("#trBubble").classList.remove("on");
@@ -1895,10 +1946,10 @@ document.addEventListener("click",e=>{
   if(k==="hide"){const m=D("meta");m.tr.off=!m.tr.off;touch("meta");closeSheet();trPlace();toast(m.tr.off?"Trainer hidden. Bring them back under Program.":"Trainer's back");return}
   if(k.startsWith("light:")){const id=k.slice(6),s=S(curWeek(),id);s.light=true;touch("w"+curWeek());ui.tab="train";ui.week=curWeek();ui.day=id;saveUI();closeSheet();render();toast("Lighter day on: 1 set per exercise");return}
   if(k.startsWith("flow:")){closeSheet();return openFlow(k.slice(5))}
-  if(k==="sore"){userSaid("I'm sore");return reply(L3("Sore means you worked! A 12-minute hips and back session will help loads, and I can switch today to the lighter version.","Soreness is normal. Move it: 12 minutes of mobility, then train light if you need to.","Let's be kind to your body today. A gentle mobility session helps, and the lighter version of today is there if you want it."),[["Hips & back · 12 min","flow:hips"],...(d&&d.type!=="flow"?[["Lighter session","light:"+d.id]]:[])])}
-  if(k==="short"){userSaid("I'm short on time");return reply(L3("No stress! The lighter version is 1 set per exercise, about half the time, and still counts.","Half a session beats none. One set each, go.","That's okay. One set per exercise keeps you progressing in about half the time."),d&&d.type!=="flow"?[["Switch to lighter","light:"+d.id]]:null)}
-  if(k==="tired"){userSaid("I've got low energy");const sc=readiness(CI()[today()]);return reply(sc!=null&&sc<50?L3("Your check-in said it too. Lighter session today, then early night. We'll smash it tomorrow!","Lighter session, early night. Back to full tomorrow.","Your body's asking for an easier day. Lighter session and an early night."):L3("Let's do a quick check-in so I can tell how much to push today.","Check in and I'll tell you what to do.","A quick check-in will help me suggest the right session."),[["Check in","ci"],...(d&&d.type!=="flow"?[["Lighter session","light:"+d.id]]:[])])}
-  if(k==="moti"){userSaid("Motivate me");const tot=totalDone(),prs=(()=>{try{return prList().length}catch(e){return 0}})();return reply(L3(`You've finished ${tot} session${tot===1?"":"s"}${prs?" and set "+prs+" new best"+(prs>1?"s":""):""}. Future you is already thanking you. Go get it! 🔥`,`${tot} sessions done. Don't break the chain now. Get moving.`,`You've done ${tot} session${tot===1?"":"s"} so far. Showing up is the hardest part, and you keep doing it.`))}
+  if(k==="sore"){userSaid("I'm sore");return reply(V("sore")||L3("Sore means you worked! A 12-minute hips and back session will help loads, and I can switch today to the lighter version.","Soreness is normal. Move it: 12 minutes of mobility, then train light if you need to.","Let's be kind to your body today. A gentle mobility session helps, and the lighter version of today is there if you want it."),[["Hips & back · 12 min","flow:hips"],...(d&&d.type!=="flow"?[["Lighter session","light:"+d.id]]:[])])}
+  if(k==="short"){userSaid("I'm short on time");return reply(V("short")||L3("No stress! The lighter version is 1 set per exercise, about half the time, and still counts.","Half a session beats none. One set each, go.","That's okay. One set per exercise keeps you progressing in about half the time."),d&&d.type!=="flow"?[["Switch to lighter","light:"+d.id]]:null)}
+  if(k==="tired"){userSaid("I've got low energy");const sc=readiness(CI()[today()]);return reply(V("tired")||(sc!=null&&sc<50?L3("Your check-in said it too. Lighter session today, then early night. We'll smash it tomorrow!","Lighter session, early night. Back to full tomorrow.","Your body's asking for an easier day. Lighter session and an early night."):L3("Let's do a quick check-in so I can tell how much to push today.","Check in and I'll tell you what to do.","A quick check-in will help me suggest the right session.")),[["Check in","ci"],...(d&&d.type!=="flow"?[["Lighter session","light:"+d.id]]:[])])}
+  if(k==="moti"){userSaid("Motivate me");const tot=totalDone(),prs=(()=>{try{return prList().length}catch(e){return 0}})();return reply(V("moti",{tot})||L3(`You've finished ${tot} session${tot===1?"":"s"}${prs?" and set "+prs+" new best"+(prs>1?"s":""):""}. Future you is already thanking you. Go get it! 🔥`,`${tot} sessions done. Don't break the chain now. Get moving.`,`You've done ${tot} session${tot===1?"":"s"} so far. Showing up is the hardest part, and you keep doing it.`))}
 });
 document.addEventListener("click",e=>{if(e.target.closest("[data-today]")){const k=e.target.closest("[data-today]").dataset.today;
   if(k==="steps"){const cur=todaySteps();sheet(`<h3>Steps today</h3><p class="mut">${NATIVE&&D("meta").hc&&D("meta").hc.on?"Your watch syncs these automatically. Enter a number to correct today.":"Enter today's step count from your phone or watch."}</p><input id="stIn" class="qin" inputmode="numeric" value="${cur||""}" placeholder="e.g. 8500"><label class="field"><span>Daily step goal</span><select id="stGoal">${[[0,"Don't track steps"],[6000,"6,000"],[8000,"8,000"],[10000,"10,000"],[12000,"12,000"]].map(([v,l])=>`<option value="${v}" ${stepGoal()===v?"selected":""}>${l}</option>`).join("")}</select></label><button class="btn acc" style="width:100%;min-height:48px" data-today="stsave">Save</button>`);return}
