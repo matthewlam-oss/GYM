@@ -420,6 +420,25 @@ details.tools[open] summary::before{content:"▾ "}
 @keyframes aipulse{50%{opacity:.45}}
 textarea.fin{resize:vertical;font:inherit}
 </style>
+<style>
+.wnew{display:flex;flex-direction:column;gap:10px;margin:8px 0 14px}
+.wnew>div{display:flex;gap:10px;align-items:flex-start}
+.wnew span{font-size:22px;line-height:1.2}
+.wnew p{margin:0;font-size:13.5px;color:var(--mut)}
+.wnew b{color:var(--ink)}
+.phgrid{display:flex;flex-direction:column;gap:10px}
+.phday>span{font-size:12.5px;color:var(--mut)}
+.phday>div{display:flex;gap:6px;margin-top:4px}
+.phday button{position:relative;width:31%;aspect-ratio:3/4;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--p2)}
+.phday img{width:100%;height:100%;object-fit:cover;display:block}
+.phday i{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.6);color:#fff;font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:1px 5px}
+.phbig{width:100%;max-height:62vh;object-fit:contain;border-radius:12px;background:#000;margin-top:8px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cmp>div{display:flex;flex-direction:column;gap:6px;align-items:center}
+.cmp select{width:100%;min-height:38px;background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+.cmp img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#000}
+.cmp span{font-size:13px;font-weight:700}
+</style>
 <script>
 {
 /* ================= PROGRAM ================= */
@@ -749,6 +768,7 @@ function renderBody(){
   h+=`<table class="tbl"><thead><tr><th>Week</th><th>Dates</th><th>Average</th><th>Change</th></tr></thead><tbody>${(base.avg!=null?all:bw).map((x,i,arr)=>{const p=[...arr.slice(0,i)].reverse().find(y=>y.avg!=null);const dl=x.avg!=null&&p?x.avg-p.avg:null;return `<tr${x.n===cw?' style="font-weight:700"':""}><td>${x.pre?"Before":"W"+x.n}</td><td class="mut">${fmtD(x.from)}–${fmtD(x.to)}</td><td>${x.avg!=null?r1(x.avg)+` <span class="mut" style="font-weight:400">(${x.c})</span>`:"–"}</td><td class="delta ${dl==null?"":dl>=0?"up":"down"}">${dl==null?"–":(dl>=0?"+":"")+r1(dl)}</td></tr>`}).join("")}</tbody></table></div>`;
   const recent=Object.keys(B).sort().reverse().slice(0,10);
   if(recent.length)h+=`<h3 class="blockh">Recent weigh-ins</h3><div class="card"><ul class="list">${recent.map(dt=>`<li><span>${parseD(dt).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}</span><span><b>${fmtKg(B[dt])} kg</b> <button class="btn sm ghost" data-act="bwdel" data-d="${dt}" aria-label="Delete ${fmtD(dt)}">Delete</button></span></li>`).join("")}</ul></div>`;
+  h+=photoCardHTML();
   $main.innerHTML=h;
 }
 
@@ -756,7 +776,7 @@ function renderBody(){
 function renderPlan(){
   const m=D("meta"),byDay={};DAYS.forEach(d=>byDay[DOW[d.id]]=d);const sp=new Set((m.profile&&m.profile.sportDays)||[]);
   let h=planCardHTML();
-  {const t=TR();h+=`<div class="card" style="margin-top:12px;display:flex;gap:12px;align-items:center"><div class="tdav">${t?charSVG(t.ch,"idle"):charSVG("moss","sleepy")}</div><div style="flex:1"><b>${t?esc(trName()):"No trainer yet"}</b><div class="mut" style="font-size:13px">${t?CHARS[t.ch].d+(t.off?" · hidden":""):"Pick a character to coach you"}</div></div><button class="btn sm ${t?"":"acc"}" data-tra="settings">${t?"Settings":"Meet your trainer"}</button></div>`}
+  {const t=TR();h+=`<div class="card" style="margin-top:12px;display:flex;gap:12px;align-items:center"><div class="tdav">${t?charSVG(t.ch,"idle"):charSVG("moss","sleepy")}</div><div style="flex:1"><b>${t?esc(trName()):"No trainer yet"}</b><div class="mut" style="font-size:13px">${t?CHARS[t.ch].d+(t.off?" · hidden":""):"Pick a character to coach you"}</div></div><button class="btn sm ${t?"":"acc"}" data-tra="settings">${t?"Settings":"Meet your trainer"}</button></div>`;h+=`<div style="display:flex;gap:6px;margin-top:12px"><button class="btn" style="flex:1" data-bx="fb">✉️ Send feedback</button><button class="btn" style="flex:1" data-bx="wn">What's new</button></div>`}
   h+=`<h3 class="blockh">This week</h3><div class="card"><div class="sched">${[1,2,3,4,5,6,0].map(d=>`<div class="${byDay[d]?"on":""}"><b>${DOWN[d]}</b>${byDay[d]?esc(byDay[d].name):sp.has(d)?"Sport":"Rest"}</div>`).join("")}</div><p class="mut" style="font-size:12.5px;margin:8px 0 0">${m.plan?"Leg days are kept apart, and away from the day before your sport.":"All sessions 7am. Upper and lower alternate Tuesday to Friday, and arms go on Sunday so your legs are fresh for basketball."}</p></div>`;
   h+=libraryHTML();
   h+=`<h3 class="blockh">Week by week</h3><div class="card plan">${WEEKS.map(w=>`<div class="w ${w.dl?"dl":""}"><b>${w.n}</b><div><h4>${esc(w.title)}</h4><p style="color:var(--ink)">${esc(effort(w))}</p><p>${esc(w.note)}</p></div></div>`).join("")}</div>`;
@@ -893,7 +913,7 @@ addEventListener("pointerup",e=>{if(!pdCk)return;const p=pdCk;pdCk=null;if(Math.
 addEventListener("pointercancel",()=>{pdCk=null},true);
 
 /* ---- diagnostics: errors are kept in your own private record so Claude can read them ---- */
-const APPV="h8-phase4c";let diagQ=[],diagT=null,diagN=0;
+const APPV="h8-beta1";let diagQ=[],diagT=null,diagN=0;
 function diag(k,m){try{if(diagN++>80)return;diagQ.push({k,m:String(m).slice(0,600),at:Date.now(),v:APPV});clearTimeout(diagT);diagT=setTimeout(sendDiag,2000)}catch(e){}}
 async function sendDiag(){
   if(mode!=="db"||!db||!diagQ.length)return;
@@ -1340,7 +1360,7 @@ function bedtimePlan(){
 }
 async function hcConnect(){
   const H=HC();if(!H){toast("Watch sync works in the Android app");return}
-  try{const av=await H.isAvailable();if(!av||!av.available){toast(av&&av.reason?av.reason:"Health Connect isn't available on this phone");diag("hc-avail",JSON.stringify(av));return}
+  try{const av=await H.isAvailable();if(!av||!av.available){diag("hc-avail",JSON.stringify(av));sheet(`<h3>Health Connect isn't set up</h3><p>Your watch data reaches this app through Google's Health Connect.</p><ol class="rlist"><li>On Android 14 or newer it's built in: open Settings and search “Health Connect”.</li><li>On older Android, install <b>Health Connect</b> from the Play Store.</li><li>In <b>Garmin Connect</b>: More → Settings → Connected Apps → Health Connect, and allow sleep, steps, heart rate and weight.</li><li>Come back and tap Connect again.</li></ol><p class="mut" style="font-size:13px">No watch? You can still log sleep and steps by hand. Everything else works the same.</p><button class="btn acc" style="width:100%;min-height:48px" data-act="close">OK</button>`);return}
     const st=await H.requestAuthorization({read:HC_READ,write:[]});diag("hc-auth",JSON.stringify(st));
     const ok=(st.readAuthorized||[]);if(!ok.includes("sleep")){toast("Sleep access wasn't allowed. You can turn it on in Health Connect settings.")}
     const m=D("meta");m.hc={on:true,since:Date.now(),ok};touch("meta");await hcSync(true);
@@ -2091,7 +2111,7 @@ function renderRBody(){const el=$("#rBody");if(!el)return;const t=rctx.tab;
   else if(t==="have"){const chips=[...new Set(RCP.flatMap(r=>r.keys))].sort(),have=normIngs(rctx.have);
     el.innerHTML=`<label class="field"><span>What have you got? Separate with commas</span><textarea id="haveIn" rows="2" class="fin" placeholder="chicken, rice, broccoli, eggs">${esc(rctx.have)}</textarea></label>
      <details${have.length?"":" open"}><summary class="mut" style="font-size:13px">Or tap what's in your fridge</summary><div class="chips" style="margin:6px 0">${chips.map(c=>`<button class="chip" data-nu="hchip" data-v="${esc(c)}" aria-pressed="${haveKey(c,have)}">${esc(c)}</button>`).join("")}</div></details>
-     ${AI?`<div style="display:flex;gap:6px;margin:8px 0"><button class="btn acc" style="flex:1" data-nu="aitext">Ask Claude for recipes</button>${AIimg?`<label class="btn" style="flex:1;display:flex;align-items:center;justify-content:center">📷 Photo of my fridge<input type="file" id="fridgePh" accept="image/*" capture="environment" hidden></label>`:""}</div>`:`<p class="mut" style="font-size:12px;margin:6px 0">Fridge-photo recipes work in the Claude version of this app.</p>`}
+     ${AI?`<div style="display:flex;gap:6px;margin:8px 0"><button class="btn acc" style="flex:1" data-nu="aitext">Ask Claude for recipes</button>${AIimg?`<label class="btn" style="flex:1;display:flex;align-items:center;justify-content:center">📷 Photo of my fridge<input type="file" id="fridgePh" accept="image/*" capture="environment" hidden></label>`:""}</div>`:`<p class="mut" style="font-size:12px;margin:6px 0">Fridge-photo recipes: Claude opens with your request written, you add the photo, then paste the reply back here.</p><div style="display:flex;gap:6px;margin:6px 0"><button class="btn acc" style="flex:1" data-bx="hand" data-v="photo">📷 Ask Claude with a photo</button><button class="btn" style="flex:1" data-bx="hand" data-v="text">Ask Claude</button></div><button class="btn ghost" style="width:100%" data-bx="paste">Paste Claude's reply</button>`}
      <div id="aiOut"></div><div id="haveOut">${have.length?matchRecipes(have).map(m=>rcard(m.r,{m})).join("")||`<p class="mut">No matches yet. Add a protein (chicken, beef, tofu, eggs) and a carb (rice, noodles, pasta).</p>`:""}</div>`}
   else{const mine=myRecipes();el.innerHTML=mine.length?mine.map(r=>rcard(r)).join(""):`<p class="mut">Recipes you save from Claude show up here.</p>`}
 }
@@ -2143,6 +2163,104 @@ function ideasHTML(){const rem=remaining(),list=fitRecipes().slice(0,2);
   return `<section class="card ideas"><div class="mh" style="display:flex;justify-content:space-between;align-items:baseline"><b>Meal ideas</b><span class="mut" style="font-size:12px">${rem.kcal>0?Math.round(rem.kcal).toLocaleString()+" kcal · "+Math.max(0,Math.round(rem.p))+" g protein left":"At your calories"}</span></div>
    ${list.map(r=>rcard(r)).join("")}<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" style="flex:1" data-nu="open" data-v="fit">More ideas</button><button class="btn sm acc" style="flex:1" data-nu="open" data-v="have">${AIimg?"📷 What can I make?":"What can I make?"}</button></div></section>`}
 
+/* ================= BETA: hand-off to Claude, feedback, what's new, progress photos ================= */
+/* --- fridge recipes through the Claude app (phone app has no AI built in) --- */
+function recipePrompt(haveTxt,photo){const rem=remaining(),bw=(weightTrend(21)||{}).now,gl=bw?goalFor(bw):null,d=NM().diet;
+  const diet=DIETS.filter(([k])=>d[k]).map(x=>x[1]).join(", ")||"no restrictions";
+  return `You are a sports nutritionist writing simple home recipes for someone who lifts weights${gl?` and is on a ${gl.t.toLowerCase()} toward ${gl.tg} kg (now about ${r1(bw)} kg)`:""}.
+Today they still have about ${Math.max(0,Math.round(rem.kcal))} kcal and ${Math.max(0,Math.round(rem.p))} g protein left. Diet: ${diet}.
+${photo?"I'll attach a photo of my fridge or pantry. First list the foods you can clearly see (skip anything you're unsure of). ":""}${haveTxt?`I also have: ${haveTxt.slice(0,600)}. `:""}Assume a basic pantry (oil, salt, pepper, soy sauce, garlic, dried spices).
+Suggest 3 healthy, high-protein recipes that mostly use what I have, under 40 minutes, metric quantities, honest macro estimates per serving.
+Write them out normally so I can read them, then at the very end add one JSON code block in exactly this shape so my gym app can import them:
+{"seen":["chicken breast"],"recipes":[{"name":"","minutes":20,"servings":2,"per_serving":{"kcal":0,"protein":0,"carbs":0,"fat":0},"ingredients":["200 g chicken breast"],"steps":["…"],"missing":["spring onion"],"why":"one short sentence"}]}`}
+function parseRecipeJSON(res){const n=v=>Math.max(0,Math.round(+v||0));return (res&&Array.isArray(res.recipes)?res.recipes:[]).slice(0,6).map((x,i)=>{const ps=x.per_serving||{};return {id:"ai"+Date.now().toString(36)+i,n:String(x.name||"Recipe").slice(0,70),mins:n(x.minutes)||20,serv:Math.max(1,Math.min(8,n(x.servings)||1)),kcal:n(ps.kcal),p:n(ps.protein),c:n(ps.carbs),f:n(ps.fat),fi:0,ings:(x.ingredients||[]).slice(0,20).map(s=>String(s).slice(0,90)),steps:(x.steps||[]).slice(0,12).map(s=>String(s).slice(0,300)),miss:(x.missing||[]).slice(0,8).map(s=>String(s).slice(0,40)),why:String(x.why||"").slice(0,160),ai:1}}).filter(r=>r.kcal>0&&r.ings.length)}
+function extractJSON(txt){txt=String(txt||"");const fences=[...txt.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map(m=>m[1]);const tries=[...fences.reverse(),txt.slice(txt.indexOf("{"),txt.lastIndexOf("}")+1)];
+  for(const t of tries){try{const j=JSON.parse(t.trim());if(j&&j.recipes)return j}catch(e){}}return null}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");ta.remove();return ok}catch(_){return false}}}
+function openExt(url){try{if(NATIVE&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Browser)return Capacitor.Plugins.Browser.open({url})}catch(e){}const w=window.open(url,"_blank","noopener");if(!w)location.href=url}
+async function handoff(photo){const t=($("#haveIn")||{}).value||rctx.have||"";const p=recipePrompt(t,photo);const ok=await copyText(p);
+  openExt("https://claude.ai/new?q="+encodeURIComponent(p));
+  sheet(`<h3>Over to Claude</h3><ol class="rlist"><li>Claude should open with your request filled in.${ok?" If the box is empty, long-press and paste: it's copied.":""}</li>${photo?"<li>Tap + and add a photo of your fridge, then send.</li>":"<li>Send it.</li>"}<li>When it answers, copy the whole reply (or just the code block at the end).</li><li>Come back and tap <b>Paste Claude's reply</b>.</li></ol>
+   ${ok?"":`<label class="field"><span>Copy this into Claude</span><textarea class="fin" rows="5" readonly>${esc(p)}</textarea></label>`}
+   <button class="btn acc" style="width:100%;min-height:48px" data-bx="paste">Paste Claude's reply</button>`)}
+function openPaste(){sheet(`<h3>Paste Claude's reply</h3><p class="mut" style="margin:0 0 6px">Paste the whole reply. The app reads the code block at the end.</p><textarea id="pasteIn" class="fin" rows="7" placeholder="Paste here"></textarea>
+  <div style="display:flex;gap:6px"><button class="btn" style="flex:1" data-bx="pclip">Paste from clipboard</button><button class="btn acc" style="flex:1" data-bx="pgo">Import recipes</button></div><div id="aiOut"></div>`)}
+function importPasted(txt){const out=$("#aiOut");const j=extractJSON(txt);const list=j?parseRecipeJSON(j):[];
+  if(!list.length){out.innerHTML=`<div class="note">I couldn't find the recipe code block. Make sure you copied the end of Claude's reply, starting at <b>{"seen"</b> or <b>{"recipes"</b>.</div>`;return}
+  window.__aiR=list;const seen=Array.isArray(j.seen)?j.seen.slice(0,30).map(s=>String(s).slice(0,40)):[];
+  out.innerHTML=(seen.length?`<p class="mut" style="font-size:13px;margin:8px 0">Claude spotted: ${seen.map(esc).join(", ")}</p>`:"")+list.map((r,i)=>rcard(r,{ai:i})).join("")+`<p class="mut" style="font-size:11.5px">Tap one to log it or save it. Macros are Claude's estimates.</p>`}
+
+/* --- feedback --- */
+const FEEDBACK_TO="mathewtruong14@gmail.com";
+function openFeedback(){sheet(`<h3>Send feedback</h3><p class="mut" style="margin:0 0 6px">Found a bug or have an idea? It goes straight to Mat.</p>
+  <div class="chips" style="margin:6px 0">${[["bug","🐞 Bug"],["idea","💡 Idea"],["love","❤️ Love it"],["other","Other"]].map(([k,l],i)=>`<button class="chip" data-bx="fbt" data-v="${k}" aria-pressed="${i===0}">${l}</button>`).join("")}</div>
+  <textarea id="fbIn" class="fin" rows="5" placeholder="What happened, or what would make it better?"></textarea>
+  <button class="btn acc" style="width:100%;min-height:48px" data-bx="fbgo">Send by email</button><button class="btn" style="width:100%;margin-top:8px" data-bx="fbcopy">Copy instead</button>
+  <p class="mut" style="font-size:11.5px;margin-top:8px">Adds the app version and phone type so bugs are easier to fix. Nothing else from your log is sent.</p>`);window.__fbt="bug"}
+function fbBody(){const t=($("#fbIn").value||"").trim();const dev=`App ${typeof APPV!=="undefined"?APPV:"claude"} · ${NATIVE?"Android app":/Android/i.test(navigator.userAgent)?"Android browser":/iPhone|iPad/i.test(navigator.userAgent)?"iPhone/iPad":"Desktop"} · ${innerWidth}×${innerHeight}`;return {t,subj:`Hypertrophy 8 ${{bug:"bug",idea:"idea",love:"feedback",other:"feedback"}[window.__fbt]}: ${t.slice(0,40)}`,body:`${t}\n\n— ${dev}`}}
+
+/* --- what's new --- */
+const NEWKEY="beta1";
+const WHATSNEW=[["🏋️","Coaches","Six coaches with their own personalities and voices. Switch under Program."],["☀️","Today card","Morning check-in, readiness, steps, water and tonight's bedtime."],["🍳","Smart nutrition","Meal ideas for what's left today, recipes from what you have, and a weekly calorie check."],["📷","Fridge recipes","Snap your fridge and Claude suggests recipes."],["📸","Progress photos","Private photos on your phone, side by side over time. On the Body tab."],["✉️","Feedback","Send bugs and ideas from the Program tab."]];
+function maybeWhatsNew(){const m=D("meta");if(m.seenNew===NEWKEY)return;if(!m.profile&&!anyLogged()){m.seenNew=NEWKEY;touch("meta");return}
+  setTimeout(()=>{if($("#sheet").classList.contains("on")||$("#quiz")&&$("#quiz").classList.contains("on"))return;m.seenNew=NEWKEY;touch("meta");
+    showNew()},1200)}
+function showNew(){sheet(`<h3>What's new</h3><div class="wnew">${WHATSNEW.map(([i,t,d])=>`<div><span>${i}</span><p><b>${t}</b><br>${d}</p></div>`).join("")}</div><button class="btn acc" style="width:100%;min-height:48px" data-act="close">Got it</button>`)}
+
+/* --- progress photos (kept only on this device) --- */
+const PDB={db:null,open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error("no-idb"));const r=indexedDB.open("h8-photos",1);r.onupgradeneeded=()=>{const s=r.result.createObjectStore("p",{keyPath:"id"});s.createIndex("d","d")};r.onsuccess=()=>{this.db=r.result;res(this.db)};r.onerror=()=>rej(r.error)})},
+  async all(){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction("p").objectStore("p").getAll();q.onsuccess=()=>res(q.result.sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t));q.onerror=()=>rej(q.error)})},
+  async put(x){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction("p","readwrite");t.objectStore("p").put(x);t.oncomplete=res;t.onerror=()=>rej(t.error)})},
+  async del(id){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction("p","readwrite");t.objectStore("p").delete(id);t.oncomplete=res;t.onerror=()=>rej(t.error)})}};
+let photos=null,photoURLs={},phPose="front";
+async function loadPhotos(){try{photos=await PDB.all()}catch(e){photos=false}return photos}
+function phURL(p){if(!photoURLs[p.id])photoURLs[p.id]=URL.createObjectURL(p.b);return photoURLs[p.id]}
+function shrink(file,max){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error("encode")),"image/jpeg",.82)};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("decode"))};img.src=u})}
+function photoCardHTML(){
+  if(photos===null){loadPhotos().then(()=>{if(ui.tab==="body")laterRender()});return `<h3 class="blockh">Progress photos</h3><section class="card"><p class="mut">Loading…</p></section>`}
+  if(photos===false)return `<h3 class="blockh">Progress photos</h3><section class="card"><p class="mut">Photos can't be stored in this browser.</p></section>`;
+  const byDate={};photos.forEach(p=>{(byDate[p.d]=byDate[p.d]||[]).push(p)});const dates=Object.keys(byDate).sort().reverse();
+  const last=dates[0],due=!last||(parseD(today())-parseD(last))/864e5>=7;
+  return `<h3 class="blockh">Progress photos</h3><section class="card">
+   <p class="mut" style="font-size:12.5px;margin:0 0 8px">Private: stored only on this device, never synced or in backups. ${due?`<b style="color:var(--acc)">${last?"A week since your last set. Time for new ones.":"Take your first set: front, side and back, same light and time of day."}</b>`:`Next set due ${fmtD(addDays(last,7))}.`}</p>
+   <div class="seg sm" role="group" aria-label="Pose">${[["front","Front"],["side","Side"],["back","Back"]].map(([k,l])=>`<button data-bx="pose" data-v="${k}" aria-pressed="${phPose===k}">${l}</button>`).join("")}</div>
+   <div style="display:flex;gap:6px;margin:8px 0"><label class="btn acc" style="flex:1;display:flex;align-items:center;justify-content:center;min-height:44px">📸 Add ${phPose} photo<input type="file" id="phIn" accept="image/*" capture="environment" hidden></label>${dates.length>=2?`<button class="btn" style="flex:1" data-bx="compare">Compare</button>`:""}</div>
+   ${dates.length?`<div class="phgrid">${dates.slice(0,12).map(d=>`<div class="phday"><span>${fmtD(d)}${D("body").e[d]!=null?" · "+fmtKg(D("body").e[d])+" kg":""}</span><div>${byDate[d].sort((a,b)=>"fsb".indexOf(a.pose[0])-"fsb".indexOf(b.pose[0])).map(p=>`<button data-bx="ph" data-id="${p.id}" aria-label="${p.pose} photo ${fmtD(d)}"><img src="${phURL(p)}" alt=""><i>${p.pose[0].toUpperCase()}</i></button>`).join("")}</div></div>`).join("")}</div>`:""}
+  </section>`}
+function openPhoto(id){const p=photos.find(x=>x.id===id);if(!p)return;sheet(`<h3>${p.pose[0].toUpperCase()+p.pose.slice(1)} · ${fmtD(p.d)}</h3><img class="phbig" src="${phURL(p)}" alt="${p.pose} progress photo">
+  <div style="display:flex;gap:6px;margin-top:8px">${NATIVE?"":`<button class="btn" style="flex:1" data-bx="phsave" data-id="${p.id}">Save a copy</button>`}<button class="btn ghost" style="flex:1" data-bx="phdel" data-id="${p.id}">Delete</button></div>`)}
+let cmp={pose:"front",a:null,b:null};
+function openCompare(){const ofPose=photos.filter(p=>p.pose===cmp.pose),ds=[...new Set(ofPose.map(p=>p.d))].sort();
+  if(!cmp.a||!ds.includes(cmp.a))cmp.a=ds[0];if(!cmp.b||!ds.includes(cmp.b))cmp.b=ds[ds.length-1];
+  const get=d=>ofPose.filter(p=>p.d===d).sort((x,y)=>y.t-x.t)[0],A=get(cmp.a),B=get(cmp.b),w=d=>D("body").e[d]!=null?fmtKg(D("body").e[d])+" kg":"";
+  const sel=(k,v)=>`<select data-bx="cmpsel" data-k="${k}" aria-label="${k==="a"?"Before":"After"} date">${ds.map(d=>`<option value="${d}" ${d===v?"selected":""}>${fmtD(d)}</option>`).join("")}</select>`;
+  sheet(`<h3>Compare</h3><div class="seg sm" role="group" aria-label="Pose">${[["front","Front"],["side","Side"],["back","Back"]].map(([k,l])=>`<button data-bx="cmppose" data-v="${k}" aria-pressed="${cmp.pose===k}">${l}</button>`).join("")}</div>
+   ${ds.length<2?`<p class="mut" style="margin-top:10px">You need ${cmp.pose} photos from two different days.</p>`:`<div class="cmp"><div>${sel("a",cmp.a)}${A?`<img src="${phURL(A)}" alt="Before">`:""}<span>${w(cmp.a)}</span></div><div>${sel("b",cmp.b)}${B?`<img src="${phURL(B)}" alt="After">`:""}<span>${w(cmp.b)}</span></div></div>
+   ${w(cmp.a)&&w(cmp.b)?`<p style="text-align:center;font-size:14px">${(()=>{const dd=D("body").e[cmp.b]-D("body").e[cmp.a];return `${dd>=0?"+":""}${r1(dd)} kg over ${Math.round((parseD(cmp.b)-parseD(cmp.a))/864e5)} days`})()}</p>`:""}`}`)}
+document.addEventListener("change",async e=>{const t=e.target;if(!t)return;
+  if(t.id==="phIn"&&t.files&&t.files[0]){const f=t.files[0];t.value="";toast("Saving photo…");try{const b=await shrink(f,1280);const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:today(),t:Date.now(),pose:phPose,b};await PDB.put(p);photos=[p,...(photos||[])];
+      const next={front:"side",side:"back",back:"front"}[phPose];const have=photos.filter(x=>x.d===today()).map(x=>x.pose);phPose=["front","side","back"].find(k=>!have.includes(k))||next;render();toast("Photo saved"+(have.length<3?" · next: "+phPose:""));
+      if(have.length===3)trSay(L3("Progress photos done! Future you is going to love these 📸","Photos logged. Same pose, same light next week.","Lovely. Your photos are saved. Compare them in a few weeks."),{mood:"cheer",once:"photos"})}catch(err){toast("Couldn't save that photo");diag("photo",String(err))}}
+  if(t.dataset&&t.dataset.bx==="cmpsel"){cmp[t.dataset.k]=t.value;openCompare()}
+});
+document.addEventListener("click",async e=>{const a=e.target.closest("[data-bx]");if(!a||a.tagName==="SELECT")return;const k=a.dataset.bx,v=a.dataset.v;
+  if(k==="hand")return handoff(v==="photo");if(k==="paste")return openPaste();
+  if(k==="pclip"){try{const t=await navigator.clipboard.readText();$("#pasteIn").value=t;importPasted(t)}catch(_){toast("Long-press the box and tap Paste")}return}
+  if(k==="pgo")return importPasted($("#pasteIn").value);
+  if(k==="fb")return openFeedback();
+  if(k==="wn")return showNew();
+  if(k==="fbt"){window.__fbt=v;a.parentNode.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===a));return}
+  if(k==="fbgo"||k==="fbcopy"){const f=fbBody();if(!f.t){toast("Write a few words first");return}if(k==="fbcopy"){(await copyText(f.subj+"\n\n"+f.body))?toast("Copied. Send it to Mat however you like"):toast("Couldn't copy");return}openExt(`mailto:${FEEDBACK_TO}?subject=${encodeURIComponent(f.subj)}&body=${encodeURIComponent(f.body)}`);closeSheet();toast("Thanks! Opening your email app");return}
+  if(k==="pose"){phPose=v;render();return}
+  if(k==="ph")return openPhoto(a.dataset.id);
+  if(k==="phdel"){if(a.dataset.sure!=="1"){a.dataset.sure="1";a.textContent="Tap again to delete";return}await PDB.del(a.dataset.id);photos=photos.filter(p=>p.id!==a.dataset.id);closeSheet();render();toast("Photo deleted");return}
+  if(k==="phsave"){const p=photos.find(x=>x.id===a.dataset.id);if(!p)return;const name=`progress-${p.d}-${p.pose}.jpg`;let dl=null;try{if(window.claude&&claude.use)dl=await claude.use("downloads")}catch(_){}
+    if(dl){try{await dl.save({filename:name,data:p.b});toast("Saved "+name);return}catch(err){}}
+    try{const l=document.createElement("a");l.href=phURL(p);l.download=name;document.body.appendChild(l);l.click();l.remove()}catch(err){toast("Couldn't save")}return}
+  if(k==="compare"){cmp.pose=phPose;return openCompare()}
+  if(k==="cmppose"){cmp.pose=v;cmp.a=cmp.b=null;return openCompare()}
+});
+
 /* ================= BOOT ================= */
 ensureStart();applyPlan();appliedPid=(D("meta").plan||{}).pid||"classic";
 const cw=curWeek();
@@ -2155,6 +2273,7 @@ saveUI();render();tick();connect();
 if("serviceWorker" in navigator&&window.isSecureContext){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if(TR()){trInit();setTimeout(trDaily,2500)}
+maybeWhatsNew();
 {const m=D("meta"),fresh=!m.profile&&!m.quizSkip&&!m.plan&&!anyLogged()&&!Object.keys(D("body").e||{}).length;if(fresh)setTimeout(()=>{if(!D("meta").profile)openQuiz("first")},400)}
 if(NATIVE){document.documentElement.classList.add("native");const m=D("meta");if(m.hc&&m.hc.on)setTimeout(()=>hcSync(false),1200)}
 addEventListener("resize",()=>{if((ui.tab==="prog"||ui.tab==="body")&&!busy())render()});
