@@ -59,7 +59,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 <div class="wrap">
   <header class="top">
     <div class="logo" aria-hidden="true">H8</div>
-    <div><h1>Hypertrophy 8</h1><p>Tue · Wed · Thu · Fri · Sun, 7am</p></div>
+    <div><h1>Hypertrophy 8</h1><p id="hsub">Your personal trainer</p></div>
     <div class="sync" id="sync" role="status">Loading…</div>
   </header>
   <main id="main"><p class="mut">Loading your program…</p></main>
@@ -118,6 +118,8 @@ nav.tabs svg{width:22px;height:22px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;max-width:88vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 </style>
+<div class="ovl" id="quiz" role="dialog" aria-modal="true" aria-label="Personal plan quiz"><div class="ovlbox" id="quizBox"></div></div>
+<div class="ovl" id="flow" role="dialog" aria-modal="true" aria-label="Follow-along session"><div class="ovlbox" id="flowBox"></div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="box" id="sheetBox"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -134,7 +136,7 @@ nav.tabs svg{width:22px;height:22px}
 .weeks button[aria-pressed=true] i b{background:var(--accink)}
 .sect{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px 8px}
 .sect h2{font-size:22px}
-.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.days{display:grid;grid-template-columns:repeat(var(--ndays,5),minmax(0,1fr));gap:6px;margin-bottom:14px}
 .days button{border:1px solid var(--line);background:var(--p1);border-radius:12px;padding:8px 7px;text-align:left;min-height:58px;font-weight:700;font-size:12.5px;line-height:1.15}
 .days button small{display:block;font-weight:500;color:var(--mut);margin-top:4px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .days button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
@@ -316,6 +318,38 @@ details.tools[open] summary::before{content:"▾ "}
 .stg i{display:block;min-width:3px}
 .stgl{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin-top:5px}
 </style>
+<style>
+.ovl{position:fixed;inset:0;z-index:45;background:var(--bg);display:none;overflow:auto;overscroll-behavior:contain}
+.ovl.on{display:block}
+.ovlbox{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px));min-height:100%}
+.qtop{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.qbar{flex:1;height:6px;background:var(--p3);border-radius:3px;overflow:hidden}
+.qbar span{display:block;height:100%;background:var(--acc);transition:width .25s}
+.qq{font-size:32px;line-height:1.05;margin:0 0 6px}
+.qs{margin:0 0 14px;font-size:14px}
+.qbody{margin:10px 0 18px}
+.qopt{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0;min-height:56px}
+.qopt b{font-size:16px}
+.qopt span{font-size:13px;color:var(--mut)}
+.qopt[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:var(--done)}
+.qdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:10px 0}
+.qdays button{border:1px solid var(--line);background:var(--p1);border-radius:12px;height:54px;font-weight:700}
+.qdays button[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.qin{width:100%;height:56px;border:1px solid var(--line);background:var(--p1);border-radius:14px;padding:0 14px;font-size:20px;font-weight:600}
+.qnext{width:100%;min-height:54px;font-size:16px}
+.pday{background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0}
+.pday summary{cursor:pointer;list-style:none;font-size:14px}
+.pday summary::-webkit-details-marker{display:none}
+.pday ol{margin:8px 0 2px;padding-left:20px;font-size:13.5px}
+.qban{margin-bottom:12px;border-color:#3d5a2c}
+.fring2{position:relative;width:220px;height:220px;margin:14px auto 10px}
+.fring2 svg{width:220px;height:220px}
+.fring2>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1}
+.fring2 b{font:800 72px "Barlow Condensed",sans-serif}
+.fring2 span{font-size:13px}
+.flctl{display:grid;grid-template-columns:64px 1fr 64px;gap:10px}
+.flctl .btn{min-height:56px;font-size:18px}
+</style>
 <script>
 {
 /* ================= PROGRAM ================= */
@@ -492,14 +526,18 @@ function suggest(n,day,ex,name,plan){
   return {p,per};
 }
 function bestBefore(name,n,day){let b=0;for(let k=1;k<=8;k++)for(const d of DAYS){if(order(k,d.id)>=order(n,day))continue;const s=W(k).s[d.id];if(!s)continue;for(const e of d.ex){const l=s.sets[e.id];if(!l||exName(k,d.id,e)!==name)continue;l.forEach(x=>{if(x.d){const w=num(x.w),r=num(x.r);if(w!=null&&r)b=Math.max(b,e1rm(w,r))}})}}return b}
-function counts(n,day){let t=0,dn=0;DAYS[DAY_IDX[day]].ex.forEach(ex=>{const ps=setsFor(n,day,ex);t+=ps.length;const l=S(n,day).sets[ex.id]||[];for(let i=0;i<ps.length;i++)if(l[i]&&l[i].d)dn++});return {t,dn}}
+function counts(n,day){let t=0,dn=0;const dd=DAYS[DAY_IDX[day]];if(!dd)return {t:0,dn:0};if(dd.type==="flow"){const ss=W(n).s[day];return {t:1,dn:ss&&ss.fin?1:0}}dd.ex.forEach(ex=>{const ps=setsFor(n,day,ex);t+=ps.length;const l=S(n,day).sets[ex.id]||[];for(let i=0;i<ps.length;i++)if(l[i]&&l[i].d)dn++});return {t,dn}}
 function sessDone(n,day){const s=W(n).s[day];if(!s)return false;if(s.fin)return true;const c=counts(n,day);return c.t>0&&c.dn===c.t}
 function weekDone(n){return DAYS.filter(d=>sessDone(n,d.id)).length}
+function anyLogged(){for(let k=1;k<=8;k++){const w=docs["w"+k];if(!w||!w.s)continue;for(const d in w.s){const ss=w.s[d];if(ss.fin)return true;for(const e in (ss.sets||{}))if((ss.sets[e]||[]).some(x=>x.d||x.w!==""))return true}}return false}
 function totalDone(){let c=0;for(let k=1;k<=8;k++)c+=weekDone(k);return c}
 
 /* ================= RENDER ================= */
 const $main=$("#main");
+let appliedPid;
 function render(){
+  {const cp=(D("meta").plan||{}).pid||"classic";if(cp!==appliedPid){applyPlan();appliedPid=cp}}
+  {const hs=$("#hsub");if(hs){const ds=[...new Set(DAYS.map(d=>DOW[d.id]))].sort((x,y)=>((x+6)%7)-((y+6)%7));const pr=D("meta").profile;hs.textContent=(pr&&pr.name?pr.name+" · ":"")+ds.map(d=>DOWN[d]).join(" · ")+", "+(sleepSettings().gym||"07:00").replace(/^0/,"")}}
   pendingRender=false;
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===ui.tab?"page":"false"));
   if(ui.tab==="train")renderTrain();else if(ui.tab==="food")renderFood();else if(ui.tab==="prog")renderProg();else if(ui.tab==="body")renderBody();else renderPlan();
@@ -507,23 +545,26 @@ function render(){
 function heroHTML(n){
   const wk=WEEKS[n-1],tot=totalDone();
   return `<section class="hero ${wk.dl?"dl":""}"><div class="wk">${n}<small> / 8</small></div><div class="blk">${esc(wk.blk.toUpperCase())}</div><h2>${esc(wk.title)}</h2><div class="mut" style="font-size:13.5px">${esc(effort(wk))}${wk.extra?" · extra isolation set":""}</div>
-  <div class="bar"><span style="width:${tot/40*100}%"></span></div><div class="barlab"><span>${tot} of 40 sessions finished</span><span>${Math.round(tot/40*100)}%</span></div></section>`;
+  <div class="bar"><span style="width:${tot/NS()*100}%"></span></div><div class="barlab"><span>${tot} of ${NS()} sessions finished</span><span>${Math.round(tot/NS()*100)}%</span></div></section>`;
 }
-function weeksHTML(sel,attr){const cw=curWeek();return `<div class="weeks" role="group" aria-label="Week">${WEEKS.map(w=>`<button data-${attr}="${w.n}" aria-pressed="${w.n===sel}" class="${w.dl?"dl":""} ${w.n===cw?"now":""}" aria-label="Week ${w.n}${w.dl?" deload":""}${w.n===cw?" (this week)":""}"><i><b style="width:${weekDone(w.n)/5*100}%"></b></i>${w.n}</button>`).join("")}</div>`}
+function weeksHTML(sel,attr){const cw=curWeek();return `<div class="weeks" role="group" aria-label="Week">${WEEKS.map(w=>`<button data-${attr}="${w.n}" aria-pressed="${w.n===sel}" class="${w.dl?"dl":""} ${w.n===cw?"now":""}" aria-label="Week ${w.n}${w.dl?" deload":""}${w.n===cw?" (this week)":""}"><i><b style="width:${weekDone(w.n)/DAYS.length*100}%"></b></i>${w.n}</button>`).join("")}</div>`}
 const CK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 function renderTrain(){
   const n=ui.week,day=ui.day,wk=WEEKS[n-1],d=DAYS[DAY_IDX[day]],s=S(n,day),c=counts(n,day);
   let h=heroHTML(n)+weeksHTML(n,"week");
-  h+=`<div class="sect"><h2>Week ${n} workouts</h2><span class="mut" style="font-size:13px">${weekDone(n)}/5 complete</span></div><div class="days">`;
+  h+=`<div class="sect"><h2>Week ${n} workouts</h2><span class="mut" style="font-size:13px">${weekDone(n)}/${DAYS.length} complete</span></div><div class="days">`;
   h+=DAYS.map(x=>{const cc=counts(n,x.id),f=sessDone(n,x.id);return `<button data-day="${x.id}" aria-pressed="${x.id===day}" class="${f?"fin":""}">${esc(x.name)}<small>${DOWN[DOW[x.id]]} · ${f?"Done":cc.dn+"/"+cc.t}</small></button>`}).join("")+`</div>`;
   const pct=c.t?c.dn/c.t:0,C=2*Math.PI*25;
   h+=`<div class="sess"><div style="flex:1"><h2>${esc(d.name)}</h2><div class="mut" style="font-size:13px">${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][DOW[day]]} 7am · ${esc(d.focus)} · ${c.t} sets${s.fin?" · finished "+new Date(s.fin).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"}):""}</div></div>
     <div class="ring" aria-label="${c.dn} of ${c.t} sets done"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="25" stroke="var(--p3)" stroke-width="5" fill="none"/><circle id="ringArc" cx="29" cy="29" r="25" stroke="var(--acc)" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><b id="ringTxt">${c.dn}/${c.t}</b></div></div>`;
   h+=`<div class="note ${wk.dl?"dl":""}">${esc(wk.note)}</div>`;
+  const pm=D("meta");if(!pm.profile&&!pm.quizBanner)h+=`<div class="card qban"><b>New: make this plan yours</b><p class="mut" style="margin:4px 0 10px;font-size:13.5px">A 2-minute quiz builds your plan around your goals, days, equipment, injuries and Pilates. Your logs stay.</p><div style="display:flex;gap:8px"><button class="btn acc sm" data-pq="1">Take the quiz</button><button class="btn sm ghost" data-act="qbanx">Not now</button></div></div>`;
+  if(d.type==="flow"){h+=flowDayHTML(n,day,d);$main.innerHTML=h;return}
   if(!wk.dl)h+=`<div class="chips"><button class="chip" data-act="light" aria-pressed="${!!s.light}">${s.light?"Lighter day on: 1 set each":"Short on time? Lighter day"}</button></div>`;
   d.ex.forEach(ex=>{h+=exHTML(n,day,ex)});
   h+=`<label class="field"><span>Session notes</span><textarea id="note" rows="3" placeholder="Sleep, energy, pain, machine settings…">${esc(s.note)}</textarea></label>`;
+  h+=coolHTML(d);
   h+=`<button class="btn acc finish" data-act="finish">${s.fin?"View workout summary":"Finish workout"}</button>`;
   $main.innerHTML=h;
 }
@@ -585,7 +626,7 @@ function renderProg(){
   const tot=totalDone();let sets=0,vol=0;
   for(let k=1;k<=8;k++)DAYS.forEach(d=>{const s=W(k).s[d.id];if(!s)return;Object.values(s.sets).forEach(l=>Array.isArray(l)&&l.forEach(x=>{const w=num(x.w),r=num(x.r);if(x.d){sets++;if(w!=null&&r)vol+=w*r}}))});
   const prs=prList();
-  let h=`<div class="tiles"><div class="tile"><b>${tot}<small style="font-size:16px;color:var(--mut)">/40</small></b><span>Sessions finished</span></div><div class="tile"><b>${Math.round(tot/40*100)}%</b><span>Program done</span></div><div class="tile"><b>${sets}</b><span>Working sets logged</span></div><div class="tile"><b>${vol>=1000?r1(vol/1000)+"t":Math.round(vol)}</b><span>Total volume lifted</span></div></div>`;
+  let h=`<div class="tiles"><div class="tile"><b>${tot}<small style="font-size:16px;color:var(--mut)">/${NS()}</small></b><span>Sessions finished</span></div><div class="tile"><b>${Math.round(tot/NS()*100)}%</b><span>Program done</span></div><div class="tile"><b>${sets}</b><span>Working sets logged</span></div><div class="tile"><b>${vol>=1000?r1(vol/1000)+"t":Math.round(vol)}</b><span>Total volume lifted</span></div></div>`;
   h+=`<div class="card"><h3 style="font-size:22px">Sessions across 8 weeks</h3><p class="mut" style="margin:2px 0 10px;font-size:13px">Each block is one workout. Week 8 is the deload.</p><div class="comp">${WEEKS.map(w=>`<div class="c ${w.dl?"dl":""}"><span>W${w.n}</span>${DAYS.map(d=>{const f=sessDone(w.n,d.id),c=counts(w.n,d.id);return `<i class="${f?"f":c.dn?"p":""}" title="${esc(d.name)}"></i>`}).join("")}</div>`).join("")}</div>
   <div class="barlab" style="margin-top:10px"><span><i style="display:inline-block;width:10px;height:10px;background:var(--acc);border-radius:2px"></i> finished &nbsp; <i style="display:inline-block;width:10px;height:10px;background:#5b7a33;border-radius:2px"></i> started</span><span>${tot} / 40</span></div></div>`;
   const names=allNames();if(!names.includes(ui.exSel))ui.exSel=names[0];
@@ -643,9 +684,10 @@ function renderBody(){
 
 /* program */
 function renderPlan(){
-  const m=D("meta");
-  let h=`<div class="card"><h3 style="font-size:26px">8-week program</h3><p class="mut" style="margin:2px 0 8px;font-size:13.5px">Upper A, Lower A, Upper B, Lower B, then an arms & delts day. Every muscle twice a week, arms and side delts three times.</p>
-  <div class="sched">${[["Mon","Rest"],["Tue","Upper A"],["Wed","Lower A"],["Thu","Upper B"],["Fri","Lower B"],["Sat","Rest"],["Sun","Arms"]].map(([d,w])=>`<div class="${w==="Rest"?"":"on"}"><b>${d}</b>${w}</div>`).join("")}</div><p class="mut" style="font-size:12.5px;margin:8px 0 0">All sessions 7am. Upper and lower alternate Tuesday to Friday, so each area gets 48 hours before it's trained again. Arms go on Sunday, so your legs are fresh for basketball that afternoon and Monday is a full rest day before basketball that night.</p></div>`;
+  const m=D("meta"),byDay={};DAYS.forEach(d=>byDay[DOW[d.id]]=d);const sp=new Set((m.profile&&m.profile.sportDays)||[]);
+  let h=planCardHTML();
+  h+=`<h3 class="blockh">This week</h3><div class="card"><div class="sched">${[1,2,3,4,5,6,0].map(d=>`<div class="${byDay[d]?"on":""}"><b>${DOWN[d]}</b>${byDay[d]?esc(byDay[d].name):sp.has(d)?"Sport":"Rest"}</div>`).join("")}</div><p class="mut" style="font-size:12.5px;margin:8px 0 0">${m.plan?"Leg days are kept apart, and away from the day before your sport.":"All sessions 7am. Upper and lower alternate Tuesday to Friday, and arms go on Sunday so your legs are fresh for basketball."}</p></div>`;
+  h+=libraryHTML();
   h+=`<h3 class="blockh">Week by week</h3><div class="card plan">${WEEKS.map(w=>`<div class="w ${w.dl?"dl":""}"><b>${w.n}</b><div><h4>${esc(w.title)}</h4><p style="color:var(--ink)">${esc(effort(w))}</p><p>${esc(w.note)}</p></div></div>`).join("")}</div>`;
   h+=`<h3 class="blockh">How to run it</h3><div class="card prose">
    <ul><li><b>Top + back-off:</b> on main lifts, one heavy set in the low range, then drop about 10–15% for a higher-rep set. Both count.</li>
@@ -777,7 +819,7 @@ addEventListener("pointerup",e=>{if(!pdCk)return;const p=pdCk;pdCk=null;if(Math.
 addEventListener("pointercancel",()=>{pdCk=null},true);
 
 /* ---- diagnostics: errors are kept in your own private record so Claude can read them ---- */
-const APPV="h8-offline-2026-12-30-sleep";let diagQ=[],diagT=null,diagN=0;
+const APPV="h8-phase2b";let diagQ=[],diagT=null,diagN=0;
 function diag(k,m){try{if(diagN++>80)return;diagQ.push({k,m:String(m).slice(0,600),at:Date.now(),v:APPV});clearTimeout(diagT);diagT=setTimeout(sendDiag,2000)}catch(e){}}
 async function sendDiag(){
   if(mode!=="db"||!db||!diagQ.length)return;
@@ -798,6 +840,7 @@ document.addEventListener("click",e=>{
   if(e.target===$("#sheet")){closeSheet();return}
   const a=e.target.closest("[data-act]");if(!a)return;const act=a.dataset.act;
   if(act==="close")return closeSheet();
+  if(act==="qbanx"){D("meta").quizBanner=1;touch("meta");render();return}
   if(act==="tick"){stats.clk++;if(a===lastTickBtn&&Date.now()-lastTickUp<900)return;return doTick(a)}
   if(act==="useload"){const c=rowCtx(a),name=exName(c.n,c.day,c.ex),sg=suggest(c.n,c.day,c.ex,name,c.plan);if(!sg)return;let k=0;c.plan.forEach((_,i)=>{const sw=sg.per[i];if(sw&&!c.log[i].d){c.log[i].w=fmtKg(sw.w);const inp=c.sec.querySelector(`.srow[data-i="${i}"] [data-k="w"]`);if(inp)inp.value=c.log[i].w;k++}});if(k){touch("w"+c.n);refreshTools(c);toast("Suggested loads filled in")}return}
   if(act==="swap")return openSwap(a.closest("section.ex").dataset.ex);
@@ -1282,8 +1325,328 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-sl]");if(!
 document.addEventListener("change",e=>{const t=e.target,m=D("meta");if(!["slNeed","slWake","slGym","slPrep"].includes(t.id))return;m.sl=Object.assign(sleepSettings(),{need:+$("#slNeed").value,wake:$("#slWake").value||"06:30",gym:$("#slGym").value||"07:00",prep:Math.max(0,Math.min(180,+$("#slPrep").value||30))});touch("meta");const y=scrollY;render();scrollTo(0,y)});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&NATIVE){const m=D("meta");if(m.hc&&m.hc.on&&(!m.hc.last||Date.now()-m.hc.last>20*60000))hcSync(false)}});
 
+/* ================= PERSONAL PLAN: library, generator, quiz, follow-along player ================= */
+// Exercise options per movement pattern and equipment: [name, kind, kg step, muscle, secondary, cue, flags]
+// flags: k=knee stress, b=lower-back stress, s=shoulder stress, w=wrist stress; avoid tags: sq barbell squat, dl deadlift, ohp overhead press, pu pull-up, lu lunge
+const X=(n,kind,inc,m,m2,cue,f)=>({n,kind,inc,m,m2,cue,f:f||""});
+const LIB={
+ squat:{gym:[X("Hack squat","plate",5,"quads","glutes","2 s down, pause at the bottom, same depth every rep.","k"),X("Leg press (feet mid-plate)","plate",5,"quads","glutes","As deep as you can without the hips tucking."),X("Smith squat","bb",2.5,"quads","glutes","Feet slightly forward, sit straight down.","k"),X("Back squat","bb",2.5,"quads","glutes","Brace hard, break at hips and knees together.","k b sq")],
+  home:[X("Goblet squat","db",2,"quads","glutes","Elbows inside the knees, chest up, sit between the heels.","k"),X("Heel-elevated goblet squat","db",2,"quads","glutes","Heels on a plate or book, upright torso.","k")],
+  bw:[X("Bodyweight squat (slow)","bw",0,"quads","glutes","3 s down, 1 s pause. Add a backpack when it gets easy.","k"),X("Wall sit","bw",0,"quads","","Thighs parallel, back flat on the wall. Log seconds as reps.")]},
+ hinge:{gym:[X("Romanian deadlift","bb",5,"hams","glutes","Hips back, soft knees, neutral spine.","b dl"),X("Hip thrust","bb",5,"glutes","hams","Chin tucked, ribs down, squeeze at the top."),X("45° back extension","bw",2.5,"hams","glutes","Round slightly over the pad, drive hips into it.","b")],
+  home:[X("Dumbbell Romanian deadlift","db",2,"hams","glutes","Slide the dumbbells down the thighs, hips back.","b dl"),X("Dumbbell hip thrust","db",2,"glutes","hams","Shoulders on the couch, pause at the top.")],
+  bw:[X("Single-leg glute bridge","bw",0,"glutes","hams","Drive through the heel, hips level."),X("Single-leg hip hinge","bw",0,"hams","glutes","Reach the free leg back, keep hips square.","b")]},
+ lunge:{gym:[X("Bulgarian split squat","db",2,"quads","glutes","Log your weaker leg. Front shin roughly vertical.","k lu"),X("Smith reverse lunge","bb",2.5,"glutes","quads","Long step back, drop the back knee straight down.","k lu"),X("Leg press, single leg","plate",5,"quads","glutes","Foot mid-plate, control the bottom.")],
+  home:[X("Dumbbell reverse lunge","db",2,"glutes","quads","Step back, torso tall.","k lu"),X("Dumbbell step-up","db",2,"quads","glutes","Drive through the top foot, no push-off from below.","k")],
+  bw:[X("Reverse lunge","bw",0,"glutes","quads","Slow down, light tap of the back knee.","k lu"),X("Step-up","bw",0,"quads","glutes","Knee-height box, control the way down.","k")]},
+ quad:{gym:[X("Leg press","plate",5,"quads","glutes","Feet lower on the plate for more quads."),X("Pendulum or narrow hack squat","plate",5,"quads","","Knees travel forward, stay upright.","k")],
+  home:[X("Heel-elevated goblet squat","db",2,"quads","","Slow down, stay upright.","k"),X("Dumbbell split squat","db",2,"quads","glutes","Both feet planted, straight down.","k lu")],
+  bw:[X("Split squat","bw",0,"quads","glutes","Slow 3 s lowering.","k lu"),X("Wall sit","bw",0,"quads","","Log seconds as reps.")]},
+ quadIso:{gym:[X("Leg extension","machine",2.5,"quads","","Lean back, 1 s squeeze at the top.")],home:[X("Banded Spanish squat","bw",0,"quads","","Band behind the knees, sit back against it.")],bw:[X("Wall sit","bw",0,"quads","","Log seconds as reps.")]},
+ hamCurl:{gym:[X("Seated leg curl","machine",2.5,"hams","","Lean forward for more stretch, 3 s up."),X("Lying leg curl","machine",2.5,"hams","","Hips pressed down, slow lowering.")],
+  home:[X("Slider leg curl","bw",0,"hams","glutes","Towel on a smooth floor, hips up, pull heels in.")],bw:[X("Slider leg curl","bw",0,"hams","glutes","Towel on a smooth floor, hips up."),X("Nordic curl negative","bw",0,"hams","","Lower as slowly as you can, catch with your hands.","k")]},
+ calves:{gym:[X("Standing calf raise","machine",5,"calves","","2 s pause in the stretch, no bouncing."),X("Seated calf raise","machine",2.5,"calves","","Full stretch, then onto the big toe.")],home:[X("Single-leg dumbbell calf raise","db",2,"calves","","Off a step, pause at the bottom.")],bw:[X("Single-leg calf raise on a step","bw",0,"calves","","Pause at the bottom.")]},
+ adductor:{gym:[X("Hip adductor machine","machine",5,"adductors","","Lean forward slightly for more stretch.")],home:[X("Copenhagen plank (short lever)","bw",0,"adductors","abs","Knee on the bench, log seconds per side.")],bw:[X("Copenhagen plank (short lever)","bw",0,"adductors","abs","Knee on a chair, log seconds per side.")]},
+ core:{gym:[X("Cable crunch","cable",2.5,"abs","","Ribs to hips, hips stay still."),X("Hanging knee raise","bw",0,"abs","","Curl the pelvis up, no swinging.")],home:[X("Dead bug","bw",0,"abs","","Lower back pressed down the whole time."),X("Reverse crunch","bw",0,"abs","","Roll the hips off the floor.")],bw:[X("Dead bug","bw",0,"abs","","Lower back pressed down."),X("Plank","bw",0,"abs","","Squeeze glutes, log seconds.")]},
+ hPush:{gym:[X("Machine chest press","machine",2.5,"chest","triceps","Handles at mid-chest, deep stretch.","s"),X("Flat dumbbell press","db",2,"chest","triceps","Weight per dumbbell. Elbows about 45°.","s"),X("Barbell bench press","bb",2.5,"chest","triceps","Shoulder blades pinched, touch low chest.","s"),X("Dumbbell floor press","db",2,"chest","triceps","Elbows pause on the floor. Easier on the shoulders.")],
+  home:[X("Flat dumbbell press","db",2,"chest","triceps","Weight per dumbbell.","s"),X("Dumbbell floor press","db",2,"chest","triceps","Pause the elbows on the floor.")],bw:[X("Push-up","bw",0,"chest","triceps","Body in one line, chest to the floor.","w"),X("Incline push-up","bw",0,"chest","triceps","Hands on a bench, easier on wrists and shoulders.","w")]},
+ incPush:{gym:[X("Incline machine press","machine",2.5,"chest","front delts","Handles to the upper chest, 2–3 s down.","s"),X("Incline dumbbell press","db",2,"chest","front delts","30° bench, weight per dumbbell.","s"),X("Incline Smith press","bb",2.5,"chest","front delts","Bar to the upper chest.","s")],
+  home:[X("Incline dumbbell press","db",2,"chest","front delts","30° bench, weight per dumbbell.","s")],bw:[X("Feet-elevated push-up","bw",0,"chest","front delts","Feet on a chair, slow lowering.","w s")]},
+ vPush:{gym:[X("Machine shoulder press","machine",2.5,"front delts","triceps","Handles to chin height.","s ohp"),X("Seated dumbbell shoulder press","db",2,"front delts","triceps","Slight incline, weight per dumbbell.","s ohp"),X("Landmine press","bb",2.5,"front delts","chest","Kneeling, press up and slightly forward. Kind to shoulders.")],
+  home:[X("Seated dumbbell shoulder press","db",2,"front delts","triceps","Weight per dumbbell.","s ohp"),X("Half-kneeling dumbbell press","db",2,"front delts","triceps","One arm at a time, ribs down.","s ohp")],bw:[X("Pike push-up","bw",0,"front delts","triceps","Hips high, head between the hands.","s ohp w")]},
+ chestIso:{gym:[X("Seated cable pec flye","cable",1.25,"chest","","Soft elbows, big stretch, squeeze for a beat."),X("Pec deck","machine",2.5,"chest","","Stop just before the handles touch.")],home:[X("Dumbbell flye","db",1,"chest","","Light, deep stretch, slight elbow bend.","s")],bw:[X("Band chest flye","bw",0,"chest","","Band behind you, hug forward.")]},
+ hPull:{gym:[X("Chest-supported machine row","machine",2.5,"back","rear delts","Chest on the pad, full reach forward."),X("Seated cable row","cable",2.5,"back","biceps","Tall chest, elbows to the hips."),X("Chest-supported T-bar row","plate",2.5,"back","rear delts","Squeeze at the top for a beat.")],
+  home:[X("Chest-supported dumbbell row","db",2,"back","rear delts","Lie face-down on an incline bench."),X("One-arm dumbbell row","db",2,"back","biceps","Hand on the bench, pull to the hip.","b")],bw:[X("Inverted row (sturdy table)","bw",0,"back","biceps","Body straight, chest to the edge."),X("Band row","bw",0,"back","biceps","Band round a post, elbows back.")]},
+ upBack:{gym:[X("Wide-grip cable row","cable",2.5,"back","rear delts","Elbows flared ~45°, pull to the upper chest."),X("Machine high row","machine",2.5,"back","rear delts","Pull down and back, chest up.")],home:[X("Dumbbell rear-delt row","db",1,"back","rear delts","Elbows wide, pull to the chest.")],bw:[X("Band face pull","bw",0,"rear delts","back","Pull to the forehead, hands apart.")]},
+ vPull:{gym:[X("Lat pulldown","cable",2.5,"back","biceps","Full stretch at the top, elbows down to the sides."),X("Neutral-grip pulldown","cable",2.5,"back","biceps","Lean back slightly, pull to the chest."),X("Weighted pull-up","bw",2.5,"back","biceps","Dead hang to chest up. Log added load.","pu s"),X("Assisted pull-up machine","machine",2.5,"back","biceps","Full hang at the bottom.")],
+  home:[X("Band lat pulldown","bw",0,"back","biceps","Band anchored high, elbows to the ribs."),X("Dumbbell pullover","db",2,"back","chest","Big stretch over the bench.","s")],bw:[X("Pull-up or negative","bw",0,"back","biceps","Use a bar if you have one. Slow lowering.","pu s"),X("Band lat pulldown","bw",0,"back","biceps","Band anchored high.")]},
+ sideDelt:{gym:[X("Cable lateral raise","cable",1.25,"side delts","","Cable behind you, lead with the elbow."),X("Machine lateral raise","machine",2.5,"side delts","","Slow and strict."),X("Cable Y-raise","cable",1.25,"side delts","","Up and out in a Y.")],home:[X("Dumbbell lateral raise","db",1,"side delts","","Slight lean forward, lead with the elbow."),X("Lean-away dumbbell raise","db",1,"side delts","","Hold a doorframe, lean away.")],bw:[X("Band lateral raise","bw",0,"side delts","","Stand on the band, raise to shoulder height.")]},
+ rearDelt:{gym:[X("Reverse pec deck","machine",2.5,"rear delts","","Arms out wide, not shoulder blades together."),X("Reverse cable crossover","cable",1.25,"rear delts","","Sweep arms out at shoulder height."),X("Face pull","cable",2.5,"rear delts","back","Pull to the forehead.")],home:[X("Dumbbell rear-delt fly","db",1,"rear delts","","Chest on an incline bench.")],bw:[X("Band pull-apart","bw",0,"rear delts","","Arms straight, pull to the chest.")]},
+ biceps:{gym:[X("Bayesian cable curl","cable",1.25,"biceps","","Face away from the cable, arm behind you."),X("Preacher curl","machine",2.5,"biceps","","Control the bottom."),X("Incline dumbbell curl","db",2,"biceps","","Arms hang behind you, weight per dumbbell."),X("EZ-bar curl","bb",2.5,"biceps","","No swinging."),X("Hammer curl","db",2,"biceps","","Thumbs up, across the body.")],
+  home:[X("Incline dumbbell curl","db",2,"biceps","","Weight per dumbbell."),X("Hammer curl","db",2,"biceps","","Thumbs up."),X("Dumbbell curl","db",2,"biceps","","Twist the pinky up at the top.")],bw:[X("Band curl","bw",0,"biceps","","Stand on the band, elbows pinned.")]},
+ triceps:{gym:[X("Overhead cable triceps extension","cable",2.5,"triceps","","Deep stretch behind the head."),X("Triceps pressdown (bar)","cable",2.5,"triceps","","Elbows pinned, full lockout."),X("Rope pressdown","cable",2.5,"triceps","","Spread the rope at the bottom."),X("EZ-bar skull crusher","bb",2.5,"triceps","","Bar to the forehead, elbows in.","w")],
+  home:[X("Overhead dumbbell extension","db",2,"triceps","","Both hands on one dumbbell."),X("Dumbbell skull crusher","db",1,"triceps","","Lower beside the head.")],bw:[X("Close-grip push-up","bw",0,"triceps","chest","Elbows tucked to the ribs.","w"),X("Band pressdown","bw",0,"triceps","","Band anchored high.")]}
+};
+// session templates: [pattern, role]
+const TPL={
+ ua:["Upper A","Chest & back",[["incPush","main"],["hPull","main"],["hPush","comp"],["vPull","comp"],["chestIso","iso"],["sideDelt","iso"],["biceps","fin"],["triceps","fin"]]],
+ la:["Lower A","Quads · calves · abs",[["squat","main"],["hamCurl","iso"],["quad","comp"],["quadIso","iso"],["calves","iso"],["core","iso"]]],
+ ub:["Upper B","Back & shoulders",[["vPull","main"],["vPush","main"],["upBack","comp"],["incPush","comp"],["rearDelt","iso"],["sideDelt","iso"],["biceps","fin"],["triceps","fin"]]],
+ lb:["Lower B","Hamstrings & glutes",[["hinge","main"],["lunge","comp"],["hamCurl","iso"],["adductor","iso"],["calves","iso"],["quadIso","iso"]]],
+ ar:["Arms & delts","Biceps · triceps · delts",[["sideDelt","iso"],["biceps","iso"],["triceps","iso"],["biceps","iso"],["triceps","iso"],["rearDelt","iso"],["biceps","iso"]]],
+ fa:["Full body A","Squat · press · row",[["squat","main"],["hPush","main"],["hPull","comp"],["hamCurl","iso"],["sideDelt","iso"],["core","iso"],["biceps","fin"]]],
+ fb:["Full body B","Hinge · incline · pulldown",[["hinge","main"],["incPush","comp"],["vPull","comp"],["lunge","comp"],["rearDelt","iso"],["triceps","fin"],["calves","iso"]]],
+ fc:["Full body C","Legs · shoulders · back",[["quad","main"],["vPush","comp"],["upBack","comp"],["hamCurl","iso"],["chestIso","iso"],["sideDelt","iso"],["core","iso"]]],
+ pu:["Push","Chest · shoulders · triceps",[["hPush","main"],["incPush","comp"],["vPush","comp"],["chestIso","iso"],["sideDelt","iso"],["triceps","iso"],["triceps","fin"]]],
+ pl:["Pull","Back · rear delts · biceps",[["vPull","main"],["hPull","comp"],["upBack","comp"],["rearDelt","iso"],["biceps","iso"],["biceps","fin"]]],
+ lg:["Legs","Quads · hams · glutes",[["squat","main"],["hinge","comp"],["quad","comp"],["hamCurl","iso"],["calves","iso"],["core","iso"]]]
+};
+const SUBS={lunge:["hinge","quad","hamCurl"],squat:["quad","hinge"],quad:["hinge","quadIso"],quadIso:["hamCurl"],hinge:["hamCurl"],vPush:["incPush","sideDelt"],hPush:["incPush","chestIso"],incPush:["chestIso"],vPull:["hPull","upBack"],triceps:["chestIso"],hPull:["upBack"]};
+const LOWER=new Set(["la","lb","lg","fa","fb","fc"]);
+// Pilates and stretching: [move, seconds, cue, sides]
+const MOVES={
+ catcow:["Cat-cow",45,"Slowly round then arch the spine, breathing with each move."],child:["Child's pose",45,"Knees wide, reach long, breathe into your back."],
+ wgs:["World's greatest stretch",35,"Lunge, elbow to the instep, then rotate the arm up.",1],hipflex:["Kneeling hip flexor stretch",40,"Squeeze the back glute, tuck the pelvis, lean gently forward.",1],
+ fig4:["Figure-4 glute stretch",40,"On your back, ankle over knee, pull the leg in.",1],hamstr:["Lying hamstring stretch",40,"Strap or towel round the foot, leg straight up.",1],
+ thread:["Thread the needle",30,"On all fours, slide one arm under and rotate.",1],pec:["Doorway chest stretch",35,"Forearm on the frame, step through gently.",1],
+ lat:["Kneeling lat stretch",40,"Elbows on a bench, sink the chest down."],xbody:["Cross-body shoulder stretch",30,"Pull the arm across, shoulder down.",1],
+ calf:["Wall calf stretch",30,"Back heel down, knee straight.",1],nn9090:["90/90 hip switches",45,"Sit tall, rotate both knees side to side slowly."],
+ squat:["Deep squat hold",40,"Heels down, elbows push the knees out, chest up."],neck:["Neck side stretch",20,"Ear towards the shoulder, other shoulder down.",1],
+ openbook:["Open book",30,"Side-lying, knees stacked, open the top arm across.",1],fold:["Seated forward fold",45,"Hinge from the hips, long spine."],
+ quadst:["Side-lying quad stretch",30,"Heel to bum, knees together.",1],
+ hundred:["The Hundred",60,"Legs at tabletop or extended, pump the arms, breathe in for 5, out for 5."],rollup:["Roll-up (or half roll-back)",45,"Peel the spine down one bone at a time."],
+ slstretch:["Single-leg stretch",45,"Head up, switch legs with control, lower back down."],dlstretch:["Double-leg stretch",40,"Reach arms and legs out, circle back in."],
+ criss:["Criss-cross",45,"Elbow towards the opposite knee, slow and controlled."],circles:["Single-leg circles",30,"Hips still, draw small circles both ways.",1],
+ spine:["Spine stretch forward",40,"Sit tall, roll forward from the head, stack back up."],saw:["Saw",40,"Rotate, reach the pinky past the opposite foot."],
+ swan:["Swan prep",30,"On your front, lift the chest with your back, not your arms."],swim:["Swimming",40,"Opposite arm and leg flutter, long neck."],
+ sideleg:["Side-lying leg lifts",45,"Hips stacked, lift the top leg without rocking.",1],bridge:["Shoulder bridge",45,"Peel the spine up, squeeze glutes, roll down slowly."],
+ plank:["Plank",40,"One straight line, ribs down, squeeze glutes."],sideplank:["Side plank",25,"Hips high, knees down to make it easier.",1],
+ deadbug:["Dead bug",45,"Lower back glued down, opposite arm and leg."],birddog:["Bird dog",40,"Reach long, hips level, slow.",1],teaser:["Teaser prep",30,"Balance on the sit bones, reach forward."]
+};
+const ROUTINES={
+ coolUp:["Upper-body cool-down","After upper days",["pec","lat","xbody","thread","neck","child"]],
+ coolLow:["Lower-body cool-down","After leg days",["hipflex","fig4","hamstr","quadst","calf","child"]],
+ morning:["Morning mobility","Wake the body up",["catcow","wgs","nn9090","squat","openbook","thread"]],
+ hips:["Hips & lower back","Tight hips, stiff back",["catcow","hipflex","fig4","nn9090","squat","child","bridge"]],
+ desk:["Desk-day reset","After sitting all day",["neck","pec","openbook","hipflex","catcow"]],
+ pilCore:["Pilates core","Core-focused mat Pilates",["hundred","rollup","slstretch","dlstretch","criss","deadbug","plank","sideplank","spine"]],
+ pilFull:["Pilates full body","Full-body mat Pilates",["hundred","rollup","slstretch","dlstretch","criss","circles","bridge","swan","swim","sideleg","plank","sideplank","birddog","saw","spine","child"]]
+};
+function routineSteps(key){const r=ROUTINES[key];if(!r)return [];const out=[];r[2].forEach(id=>{const m=MOVES[id];if(!m)return;if(m[3]){out.push({n:m[0],s:m[1],c:m[2],side:"Left"});out.push({n:m[0],s:m[1],c:m[2],side:"Right"})}else out.push({n:m[0],s:m[1],c:m[2]})});return out}
+const routineMins=key=>Math.round(routineSteps(key).reduce((a,x)=>a+x.s+5,0)/60);
+
+/* ---- generator ---- */
+function genPlan(P){
+  const days=Math.max(2,Math.min(6,+P.days||4)),eq=P.equip||"gym";
+  const want=P.flow==="two"?2:P.flow==="one"?1:0;
+  let flows=Math.min(Math.max(want,P.goal==="mobility"?2:0),days-1);
+  const lift=days-flows;
+  const split={1:["fa"],2:["fa","fb"],3:["fa","fb","fc"],4:["ua","la","ub","lb"],5:P.goal==="muscle"||P.goal==="fat"?["ua","la","ub","lb","ar"]:["ua","la","ub","lb","fc"],6:["pu","pl","lg","pu","pl","lg"]}[lift]||["fa","fb"];
+  const avoid=new Set([...(P.avoid||[]),...(P.inj||[]).map(x=>({knees:"k",back:"b",shoulders:"s",wrists:"w"}[x])).filter(Boolean)]);
+  const ok=x=>!x.f.split(/\s+/).some(t=>t&&avoid.has(t));
+  const used={},maxSlots={30:4,45:5,60:7,75:9}[+P.len||60]||7;
+  const pid=Math.random().toString(36).slice(2,5);
+  const isNew=P.exp==="new"||P.exp==="lt1",str=P.goal==="strength",mob=P.goal==="mobility";
+  const scheme=(role,kind)=>{
+    const bw=kind==="bw";
+    if(role==="main"){if(isNew||mob)return {sets:[["Set 1",8,12],["Set 2",8,12],...(isNew&&!mob?[["Set 3",8,12]]:[])],rest:150};
+      return str?{sets:[["Top",4,6],["Back-off",6,8]],rest:180}:{sets:[["Top",6,8],["Back-off",10,12]],rest:180}}
+    if(role==="comp")return {sets:[["Set 1",bw?10:str?6:8,bw?20:str?10:12],["Set 2",bw?10:str?6:8,bw?20:str?10:12]],rest:150};
+    if(role==="fin")return {sets:[["Set 1",10,12],["Set 2",10,12]],rest:60,iso:1,fixed:1};
+    return {sets:[["Set 1",bw?12:10,bw?20:15],["Set 2",bw?12:10,bw?20:15]],rest:90,iso:1};
+  };
+  const mkDay=(key,i,dup)=>{
+    const [name,focus,slots]=TPL[key];const id=pid+"d"+i;
+    const ex=slots.slice(0,maxSlots).map(([pat0,role],j)=>{let pat=pat0;
+      let all=(LIB[pat][eq]||LIB[pat].gym),cand=all.filter(ok);
+      // nothing safe for this movement: borrow a related one that is
+      if(!cand.length)for(const alt of (SUBS[pat]||[])){const al=(LIB[alt][eq]||LIB[alt].gym).filter(ok);if(al.length){all=LIB[alt][eq]||LIB[alt].gym;cand=al;pat=alt;break}}
+      const pool=cand.length?cand:all;
+      const k=pat+(dup?"#":"");used[pat]=(used[pat]||0);const pick=pool[used[pat]%pool.length];used[pat]++;
+      const sc=scheme(role,pick.kind);
+      return {id:id+"e"+j,name:pick.n,m:pick.m,m2:pick.m2||undefined,rest:sc.rest,sets:sc.sets,kind:pick.kind,inc:pick.inc||2.5,cue:pick.c||pick.cue,iso:sc.iso||(role==="iso"?1:0),fixed:sc.fixed||0,
+        alts:all.filter(x=>x.n!==pick.n).map(x=>x.n).slice(0,4)};
+    });
+    return {id,name:name+(dup?" 2":""),focus,ex,tpl:key,low:LOWER.has(key)};
+  };
+  const seen={};const sessions=split.map((k,i)=>{seen[k]=(seen[k]||0)+1;return mkDay(k,i,seen[k]>1&&lift===6)});
+  for(let f=0;f<flows;f++){const r=f===0?(+P.len>=45?"pilFull":"pilCore"):"hips";sessions.push({id:pid+"f"+f,name:f===0?"Pilates":"Mobility",focus:ROUTINES[r][1],ex:[],type:"flow",routine:r,flowLow:true})}
+  // put sessions on the chosen weekdays: avoid hard legs back to back or the day before sport
+  const wd=(P.wdays&&P.wdays.length===days?P.wdays:defaultDays(days)).slice().sort((a,b)=>((a+6)%7)-((b+6)%7));
+  const sport=new Set(P.sportDays||[]);
+  const perms=permute(sessions.map((_,i)=>i));let best=null;
+  perms.forEach(pm=>{let sc=0;pm.forEach((si,pos)=>{const s=sessions[si],d=wd[pos],next=wd[(pos+1)%wd.length],gap=((next-d)+7)%7||7;
+      const nx=sessions[pm[(pos+1)%pm.length]];
+      if(s.low&&nx&&nx.low&&gap===1)sc+=6;
+      if(!s.low&&s.type!=="flow"&&nx&&!nx.low&&nx.type!=="flow"&&gap===1&&lift<6)sc+=1.5;
+      if(s.low&&sport.has((d+1)%7))sc+=5;if(s.low&&sport.has(d))sc+=3;
+      if(s.type==="flow"&&sport.has((d+1)%7))sc-=1;
+      sc+=Math.abs(si-pos)*0.15});
+    if(!best||sc<best.sc)best={sc,pm}});
+  const sched={};const ordered=best.pm.map((si,pos)=>{sched[sessions[si].id]=wd[pos];return sessions[si]});
+  return {v:2,pid,made:Date.now(),days:ordered,sched,profile:{...P}};
+}
+function permute(a){if(a.length<=1)return [a.slice()];const out=[];a.forEach((x,i)=>permute(a.slice(0,i).concat(a.slice(i+1))).forEach(r=>out.push([x,...r])));return out}
+function defaultDays(n){return {2:[2,5],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,5,6],6:[1,2,3,4,5,6]}[n]||[1,3,5]}
+
+/* ---- apply plan (current one or the original Hypertrophy 8) ---- */
+const CLASSIC=DAYS.slice(),CLASSIC_DOW={...DOW};
+function applyPlan(){
+  const pl=D("meta").plan;
+  const list=pl&&Array.isArray(pl.days)&&pl.days.length?pl.days:CLASSIC;
+  DAYS.length=0;list.forEach(d=>DAYS.push(d));
+  Object.keys(DAY_IDX).forEach(k=>delete DAY_IDX[k]);DAYS.forEach((d,i)=>DAY_IDX[d.id]=i);
+  Object.keys(exById).forEach(k=>delete exById[k]);DAYS.forEach(d=>(d.ex||[]).forEach(e=>{exById[e.id]=e;e.day=d.id}));
+  Object.keys(DOW).forEach(k=>delete DOW[k]);Object.assign(DOW,pl&&pl.sched?pl.sched:CLASSIC_DOW);
+  document.documentElement.style.setProperty("--ndays",DAYS.length);
+  if(!DAY_IDX.hasOwnProperty(ui.day))ui.day=DAYS[0].id;
+}
+const NS=()=>DAYS.length*8;window.__h8={get days(){return DAYS},W,S,get fp(){return fp},qzJump:P=>{qz.a=P;qz.i=999;renderQuiz()}};
+
+/* ---- quiz ---- */
+const QZ=[
+ {id:"name",q:"First up, what should your trainer call you?",type:"text",ph:"Your first name",opt:1},
+ {id:"goal",q:"What's your main goal?",type:"one",o:[["muscle","Build muscle","Get bigger and more defined"],["fat","Lose fat","Lean out while keeping muscle"],["strength","Get stronger","Lift heavier on the big lifts"],["fit","Feel fitter","Healthier, more energy"],["mobility","Move better","Mobility, Pilates and posture first"]]},
+ {id:"exp",q:"How long have you been training?",type:"one",o:[["new","Brand new"],["lt1","Less than a year"],["y13","1–3 years"],["y3","3+ years"]]},
+ {id:"days",q:"How many days a week can you train?",sub:"Include any Pilates or stretch days.",type:"one",o:[["2","2 days"],["3","3 days"],["4","4 days"],["5","5 days"],["6","6 days"]]},
+ {id:"wdays",q:"Which days?",sub:"Pick exactly as many as you chose.",type:"days"},
+ {id:"flow",q:"How much Pilates and stretching do you want?",type:"one",o:[["none","Just stretches after workouts","A short cool-down to follow at the end of each session"],["one","1 Pilates or mobility day a week","Swaps one training day for a mat session"],["two","2 Pilates or mobility days a week","Great for posture, core and tight hips"]]},
+ {id:"len",q:"How long can each session be?",type:"one",o:[["30","30 minutes"],["45","45 minutes"],["60","60 minutes"],["75","75+ minutes"]]},
+ {id:"time",q:"What time do you usually train?",type:"time",def:"07:00"},
+ {id:"equip",q:"Where do you train?",type:"one",o:[["gym","A full gym","Machines, cables, barbells, dumbbells"],["home","At home with dumbbells","Plus a bench if you have one"],["bw","Bodyweight and bands","No weights needed"]]},
+ {id:"avoid",q:"Anything you'd rather avoid?",type:"many",o:[["sq","Barbell squats"],["dl","Deadlifts"],["ohp","Overhead pressing"],["pu","Pull-ups"],["lu","Lunges"],["none","No, I'm happy with anything"]]},
+ {id:"inj",q:"Any sore or injured areas?",sub:"The plan picks moves that go easier on them.",type:"many",o:[["knees","Knees"],["back","Lower back"],["shoulders","Shoulders"],["wrists","Wrists"],["none","None"]]},
+ {id:"sport",q:"Do you play a sport?",type:"many",o:[["basketball","Basketball"],["football","Football or soccer"],["running","Running"],["other","Something else"],["none","No"]]},
+ {id:"sportDays",q:"Which days do you play?",sub:"Leg days won't land the day before.",type:"days",free:1,when:a=>(a.sport||[]).some(x=>x!=="none")},
+ {id:"body",q:"A few numbers for your food and sleep targets",sub:"Optional. Skip if you'd rather not.",type:"body",opt:1},
+ {id:"wake",q:"What time do you usually wake up?",type:"time",def:"06:30"},
+ {id:"health",q:"Any of these apply to you?",sub:"Just so we can keep you safe.",type:"many",o:[["heart","A heart condition or high blood pressure"],["chest","Chest pain or dizziness when active"],["preg","Pregnant or recently gave birth"],["surgery","Recent surgery or a new injury"],["none","None of these"]]},
+ {id:"style",q:"How should your trainer coach you?",type:"one",o:[["hype","Hype me up","Big energy, lots of celebrating"],["tough","Tough love","Straight talk, hold me to it"],["calm","Calm and kind","Gentle nudges, no pressure"]]}
+];
+let qz=null;
+function openQuiz(fromStart){
+  const m=D("meta"),prev=m.profile||{};
+  qz={i:0,a:JSON.parse(JSON.stringify(prev)),from:fromStart};
+  if(!qz.a.wake)qz.a.wake=sleepSettings().wake;if(!qz.a.time)qz.a.time=sleepSettings().gym;
+  if(!qz.a.body){const np=m.np||{};qz.a.body={w:latestWeight()||"",h:np.h||"",a:np.a||"",sex:np.sex||""}}
+  $("#quiz").classList.add("on");document.body.style.overflow="hidden";renderQuiz();
+}
+function closeQuiz(){$("#quiz").classList.remove("on");document.body.style.overflow="";qz=null}
+const qList=()=>QZ.filter(q=>!q.when||q.when(qz.a));
+function renderQuiz(){
+  const L=qList();if(qz.i>=L.length)return renderPreview();
+  const q=L[qz.i],v=qz.a[q.id];
+  let h=`<div class="qtop"><button class="btn sm ghost" data-q="back" aria-label="Back">${qz.i?"‹ Back":"Close"}</button><div class="qbar"><span style="width:${(qz.i)/L.length*100}%"></span></div><span class="mut" style="font-size:12px">${qz.i+1}/${L.length}</span></div>
+   <h2 class="qq">${esc(q.q)}</h2>${q.sub?`<p class="mut qs">${esc(q.sub)}</p>`:""}<div class="qbody">`;
+  if(q.type==="one")h+=q.o.map(([k,l,d])=>`<button class="qopt" data-q="one" data-v="${k}" aria-pressed="${v===k}"><b>${esc(l)}</b>${d?`<span>${esc(d)}</span>`:""}</button>`).join("");
+  else if(q.type==="many"){const s=new Set(v||[]);h+=q.o.map(([k,l])=>`<button class="qopt" data-q="many" data-v="${k}" aria-pressed="${s.has(k)}"><b>${esc(l)}</b></button>`).join("")}
+  else if(q.type==="days"){const s=new Set(v||(q.free?[]:defaultDays(+qz.a.days||4)));if(!v)qz.a[q.id]=[...s];const need=q.free?0:+qz.a.days;
+    h+=`<div class="qdays">${[1,2,3,4,5,6,0].map(d=>`<button data-q="day" data-v="${d}" aria-pressed="${s.has(d)}">${DOWN[d]}</button>`).join("")}</div>${need?`<p class="mut" id="qneed" style="text-align:center">${s.size} of ${need} picked</p>`:""}`}
+  else if(q.type==="time")h+=`<input id="qtime" type="time" class="qin" value="${esc(v||q.def)}">`;
+  else if(q.type==="text")h+=`<input id="qtext" type="text" class="qin" maxlength="24" autocomplete="given-name" placeholder="${esc(q.ph)}" value="${esc(v||"")}">`;
+  else if(q.type==="body"){const b=v||{};h+=`<div class="fgrid"><label class="field"><span>Weight (kg)</span><input id="qbw" inputmode="decimal" value="${esc(b.w||"")}"></label><label class="field"><span>Height (cm)</span><input id="qbh" inputmode="numeric" value="${esc(b.h||"")}"></label><label class="field"><span>Age</span><input id="qba" inputmode="numeric" value="${esc(b.a||"")}"></label><label class="field"><span>Sex</span><select id="qbs"><option value="">Prefer not to say</option><option value="m" ${b.sex==="m"?"selected":""}>Male</option><option value="f" ${b.sex==="f"?"selected":""}>Female</option></select></label></div>`}
+  h+=`</div><button class="btn acc qnext" data-q="next">${q.opt?"Next (or skip)":"Next"}</button>`;
+  $("#quizBox").innerHTML=h;$("#quizBox").scrollTop=0;
+}
+function quizCollect(){
+  const q=qList()[qz.i];
+  if(q.type==="time"){qz.a[q.id]=$("#qtime").value||q.def}
+  if(q.type==="text"){qz.a[q.id]=($("#qtext").value||"").trim().slice(0,24)}
+  if(q.type==="body"){qz.a.body={w:num($("#qbw").value)||"",h:num($("#qbh").value)||"",a:num($("#qba").value)||"",sex:$("#qbs").value}}
+  if(q.type==="one"&&!qz.a[q.id]){toast("Pick one to continue");return false}
+  if(q.type==="many"&&!(qz.a[q.id]||[]).length){toast("Pick at least one");return false}
+  if(q.type==="days"&&!q.free&&(qz.a[q.id]||[]).length!==+qz.a.days){toast("Pick "+qz.a.days+" days");return false}
+  return true;
+}
+function renderPreview(){
+  const P={...qz.a};P.avoid=(P.avoid||[]).filter(x=>x!=="none");P.inj=(P.inj||[]).filter(x=>x!=="none");P.sportDays=(P.sport||[]).some(x=>x!=="none")?(P.sportDays||[]):[];
+  const plan=genPlan(P);qz.plan=plan;
+  const flags=(P.health||[]).filter(x=>x!=="none");
+  const byDay={};plan.days.forEach(d=>byDay[plan.sched[d.id]]=d);
+  let h=`<div class="qtop"><button class="btn sm ghost" data-q="back">‹ Back</button><div class="qbar"><span style="width:100%"></span></div><span></span></div>
+   <h2 class="qq">${P.name?esc(P.name)+", here's":"Here's"} your plan</h2><p class="mut qs">${plan.days.length} days a week for 8 weeks, built for ${esc({muscle:"building muscle",fat:"losing fat",strength:"getting stronger",fit:"feeling fitter",mobility:"moving better"}[P.goal]||"you")}${P.equip==="home"?" at home":P.equip==="bw"?" with bodyweight":""}.</p>`;
+  if(flags.length)h+=`<div class="note dl" style="margin-bottom:10px">Because of what you ticked, please check with your doctor before starting. The plan starts gently, and you can stop any exercise that doesn't feel right.</div>`;
+  h+=`<div class="sched" style="margin-bottom:12px">${[1,2,3,4,5,6,0].map(d=>`<div class="${byDay[d]?"on":""}"><b>${DOWN[d]}</b>${byDay[d]?esc(byDay[d].name):((P.sportDays||[]).includes(d)?"Sport":"Rest")}</div>`).join("")}</div>`;
+  plan.days.forEach(d=>{h+=`<details class="pday"><summary><b>${DOWN[plan.sched[d.id]]} · ${esc(d.name)}</b><span class="mut"> ${esc(d.focus)}${d.type==="flow"?" · "+routineMins(d.routine)+" min":" · "+d.ex.length+" exercises"}</span></summary>${d.type==="flow"?`<p class="mut">${ROUTINES[d.routine][2].map(k=>MOVES[k][0]).join(" · ")}</p>`:`<ol>${d.ex.map(e=>`<li>${esc(e.name)} <span class="mut">${e.sets.length} × ${e.sets[0][1]}–${e.sets[0][2]}</span></li>`).join("")}</ol>`}</details>`});
+  const hasLogs=totalDone()>0||Object.keys(D("w1").s||{}).length>0;
+  h+=`<label class="field" style="margin-top:12px"><span>Start</span><select id="qstart"><option value="this">This week (week 1 = this Monday)</option><option value="next">Next Monday</option></select></label>
+   <button class="btn acc qnext" data-q="go">Start this plan</button>
+   ${D("meta").plan||hasLogs?`<button class="btn ghost" style="width:100%;margin-top:8px" data-q="keep">Keep my current plan, just save my answers</button>`:""}
+   <p class="mut" style="font-size:12px;text-align:center;margin-top:10px">Not medical advice. Stop any exercise that causes pain.</p>`;
+  $("#quizBox").innerHTML=h;$("#quizBox").scrollTop=0;
+}
+function saveProfile(a){
+  const m=D("meta");m.profile=a;
+  const b=a.body||{};if(b.h||b.a||b.sex)m.np=Object.assign(m.np||{},{h:b.h||undefined,a:b.a||undefined,sex:b.sex||undefined});
+  if(b.w&&!latestWeight()){D("body").e[today()]=r1(+b.w);touch("body")}
+  m.sl=Object.assign(sleepSettings(),{wake:a.wake||sleepSettings().wake,gym:a.time||sleepSettings().gym});
+  touch("meta");
+}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-q]");if(!a||!qz)return;const k=a.dataset.q,L=qList();
+  if(k==="back"){if(qz.i===0){if(qz.from==="first"){D("meta").quizSkip=1;touch("meta")}closeQuiz();render();return}qz.i--;renderQuiz();return}
+  if(k==="one"){qz.a[L[qz.i].id]=a.dataset.v;a.parentNode.querySelectorAll(".qopt").forEach(b=>b.setAttribute("aria-pressed",b===a));setTimeout(()=>{if(qz&&qList()[qz.i]&&qList()[qz.i].type==="one"){qz.i++;renderQuiz()}},180);return}
+  if(k==="many"){const q=L[qz.i],v=a.dataset.v;let s=new Set(qz.a[q.id]||[]);if(v==="none")s=new Set(s.has("none")?[]:["none"]);else{s.delete("none");s.has(v)?s.delete(v):s.add(v)}qz.a[q.id]=[...s];a.parentNode.querySelectorAll(".qopt").forEach(b=>b.setAttribute("aria-pressed",s.has(b.dataset.v)));return}
+  if(k==="day"){const q=L[qz.i],d=+a.dataset.v;const s=new Set(qz.a[q.id]||[]);s.has(d)?s.delete(d):s.add(d);qz.a[q.id]=[...s];a.setAttribute("aria-pressed",s.has(d));const n=$("#qneed");if(n)n.textContent=s.size+" of "+qz.a.days+" picked";return}
+  if(k==="next"){if(!quizCollect())return;qz.i++;renderQuiz();return}
+  if(k==="keep"){saveProfile(qz.a);closeQuiz();render();toast("Answers saved");return}
+  if(k==="go"){const plan=qz.plan,m=D("meta");saveProfile(qz.a);
+    if(m.plan)(m.planHist=m.planHist||[]).push({pid:m.plan.pid,made:m.plan.made,start:m.start});
+    m.plan=plan;const st=$("#qstart").value;const mon=mondayOf(new Date());m.start=st==="next"?addDays(mon,7):mon;m.swaps={};touch("meta");
+    closeQuiz();applyPlan();ui.week=curWeek();ui.day="";const td=DAYS.find(d=>DOW[d.id]===new Date().getDay());ui.day=td?td.id:DAYS[0].id;ui.tab="train";saveUI();render();scrollTo(0,0);
+    toast("Your plan is ready"+(qz&&qz.a&&qz.a.name?", "+qz.a.name:"")+"!");return}
+});
+document.addEventListener("change",e=>{if(e.target.id==="qtime"&&qz)qz.a[qList()[qz.i].id]=e.target.value});
+
+/* ---- follow-along player ---- */
+let fp=null;
+function openFlow(key,opts){
+  const steps=routineSteps(key);if(!steps.length)return;
+  fp={key,steps,i:0,phase:"ready",end:Date.now()+5000,paused:null,mark:opts&&opts.mark,voice:!!D("meta").voice};
+  unlockAudio();try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>fp&&(fp.lock=l)).catch(()=>{})}catch(e){}
+  $("#flow").classList.add("on");document.body.style.overflow="hidden";say(steps[0].n+(steps[0].side?", "+steps[0].side.toLowerCase()+" side":""));renderFlow();
+}
+function say(t){try{if(!fp||!fp.voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1;speechSynthesis.speak(u)}catch(e){}}
+function flowLeft(){return fp.paused!=null?fp.paused:(fp.end-Date.now())/1000}
+function renderFlow(){
+  if(!fp)return;const s=fp.steps[fp.i],nx=fp.steps[fp.i+1],left=Math.max(0,flowLeft()),dur=fp.phase==="ready"?5:s.s,C=2*Math.PI*88;
+  const r=ROUTINES[fp.key];
+  $("#flowBox").innerHTML=`<div class="qtop"><button class="btn sm ghost" data-fl="close">Close</button><div class="qbar"><span style="width:${fp.i/fp.steps.length*100}%"></span></div><span class="mut" style="font-size:12px">${fp.i+1}/${fp.steps.length}</span></div>
+   <p class="mut" style="margin:4px 0 0;text-align:center;font-size:13px">${esc(r[0])}</p>
+   <div class="fring2"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" stroke="var(--p3)" stroke-width="12" fill="none"/><circle cx="100" cy="100" r="88" stroke="${fp.phase==="ready"?"var(--amb)":"var(--acc)"}" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-left/dur)}" transform="rotate(-90 100 100)"/></svg><div><span class="mut">${fp.phase==="ready"?"Get ready":"Hold"}</span><b id="flT">${Math.ceil(left)}</b></div></div>
+   <h2 class="qq" style="text-align:center">${esc(s.n)}</h2>${s.side?`<p style="text-align:center;font-weight:700;color:var(--blue);margin:2px 0 6px">${s.side} side</p>`:""}<p class="mut" style="text-align:center;max-width:34ch;margin:0 auto 14px">${esc(s.c)}</p>
+   <div class="flctl"><button class="btn" data-fl="prev" aria-label="Previous move">‹</button><button class="btn acc" data-fl="pause">${fp.paused!=null?"Resume":"Pause"}</button><button class="btn" data-fl="next" aria-label="Next move">›</button></div>
+   <p class="mut" style="text-align:center;font-size:12.5px;margin-top:12px">${nx?"Next: "+esc(nx.n)+(nx.side?" ("+nx.side.toLowerCase()+")":""):"Last move"}</p>
+   <label style="display:flex;gap:8px;justify-content:center;align-items:center;font-size:13px;margin-top:6px" class="mut"><input type="checkbox" id="flVoice" ${fp.voice?"checked":""}> Read moves aloud</label>`;
+}
+function flowTick(){
+  if(!fp||fp.paused!=null)return;const left=flowLeft();
+  if(left<=0){
+    if(fp.phase==="ready"){fp.phase="go";fp.end=Date.now()+fp.steps[fp.i].s*1000;beepOnce(660);renderFlow();return}
+    if(fp.i>=fp.steps.length-1)return finishFlow();
+    fp.i++;fp.phase="ready";fp.end=Date.now()+5000;beepOnce(880);const s=fp.steps[fp.i];say(s.n+(s.side?", "+s.side.toLowerCase()+" side":""));renderFlow();return}
+  const t=$("#flT");if(t){t.textContent=Math.ceil(left);const arc=document.querySelector("#flowBox circle:nth-of-type(2)");const dur=fp.phase==="ready"?5:fp.steps[fp.i].s;if(arc)arc.setAttribute("stroke-dashoffset",2*Math.PI*88*(1-left/dur))}
+}
+setInterval(flowTick,200);
+function beepOnce(f){try{if(!ac)return;const t0=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.25,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+.18);o.start(t0);o.stop(t0+.2)}catch(e){}}
+function finishFlow(){
+  const k=fp.key,mark=fp.mark;closeFlow();beep();
+  if(mark){const s=S(mark.n,mark.day);if(!s.start)s.start=Date.now()-routineMins(k)*60000;s.fin=Date.now();touch("w"+mark.n);render()}
+  const D_=D("meta");D_.flows=(D_.flows||0)+1;touch("meta");
+  sheet(`<h3>Nice work</h3><p>${esc(ROUTINES[k][0])} done, about ${routineMins(k)} minutes.</p><button class="btn acc" style="width:100%;min-height:48px" data-act="close">Done</button>`);
+}
+function closeFlow(){if(fp&&fp.lock)try{fp.lock.release()}catch(e){}try{speechSynthesis&&speechSynthesis.cancel()}catch(e){}fp=null;$("#flow").classList.remove("on");document.body.style.overflow=""}
+document.addEventListener("click",e=>{
+  const st=e.target.closest("[data-flow]");if(st){const mk=st.dataset.mark?{n:ui.week,day:ui.day}:null;return openFlow(st.dataset.flow,{mark:mk})}
+  const a=e.target.closest("[data-fl]");if(!a||!fp)return;const k=a.dataset.fl;
+  if(k==="close")return closeFlow();
+  if(k==="pause"){if(fp.paused!=null){fp.end=Date.now()+fp.paused*1000;fp.paused=null}else fp.paused=Math.max(0,flowLeft());renderFlow();return}
+  if(k==="next"){if(fp.i>=fp.steps.length-1)return finishFlow();fp.i++;fp.phase="ready";fp.end=Date.now()+3000;fp.paused=null;const s=fp.steps[fp.i];say(s.n);renderFlow();return}
+  if(k==="prev"){fp.i=Math.max(0,fp.i-1);fp.phase="ready";fp.end=Date.now()+3000;fp.paused=null;renderFlow();return}
+});
+document.addEventListener("change",e=>{if(e.target.id==="flVoice"&&fp){fp.voice=e.target.checked;const m=D("meta");m.voice=fp.voice;touch("meta");if(fp.voice)say("Voice on")}});
+
+/* ---- train-tab pieces ---- */
+function flowDayHTML(n,day,d){
+  const s=S(n,day),r=ROUTINES[d.routine],alt=["pilFull","pilCore","hips","morning"].filter(k=>k!==d.routine);
+  return `<section class="ex"><div class="exh"><div><h3>${esc(r[0])}</h3><div class="sub">${routineMins(d.routine)} min · ${routineSteps(d.routine).length} moves, timed for you</div></div></div>
+   <ol class="mut" style="font-size:13px;margin:10px 0;padding-left:20px">${r[2].map(k=>`<li>${esc(MOVES[k][0])}</li>`).join("")}</ol>
+   <button class="btn acc" style="width:100%;min-height:52px;font-size:16px" data-flow="${d.routine}" data-mark="1">${s.fin?"Do it again":"Start session"}</button>
+   <p class="mut" style="font-size:12.5px;margin:10px 0 2px">Or swap today for:</p><div class="chips">${alt.map(k=>`<button class="chip" data-flow="${k}" data-mark="1">${esc(ROUTINES[k][0])} · ${routineMins(k)} min</button>`).join("")}</div></section>`;
+}
+function coolHTML(d){const k=d.low?"coolLow":"coolUp";return `<button class="btn" style="width:100%;margin-bottom:8px" data-flow="${k}">Cool-down stretch · ${routineMins(k)} min</button>`}
+function libraryHTML(){return `<h3 class="blockh">Pilates & stretching</h3><div class="card">${Object.keys(ROUTINES).map(k=>`<button class="fres" data-flow="${k}"><span><b>${esc(ROUTINES[k][0])}</b><small>${esc(ROUTINES[k][1])}</small></span><span><b>${routineMins(k)}</b><small>min</small></span></button>`).join("")}</div>`}
+function planCardHTML(){
+  const m=D("meta"),pl=m.plan,p=m.profile;
+  if(!pl)return `<div class="card"><h3 style="font-size:22px">Make it yours</h3><p class="mut" style="margin:4px 0 10px;font-size:13.5px">You're on the original Hypertrophy 8 plan. Take the 2-minute quiz to build a plan around your goals, days, equipment, injuries and Pilates.</p><button class="btn acc" data-pq="1">Take the quiz</button></div>`;
+  return `<div class="card"><h3 style="font-size:22px">Your plan</h3><p class="mut" style="margin:4px 0 10px;font-size:13.5px">Built ${new Date(pl.made).toLocaleDateString(undefined,{day:"numeric",month:"short"})} for ${esc({muscle:"building muscle",fat:"losing fat",strength:"strength",fit:"fitness",mobility:"mobility"}[p&&p.goal]||"you")}, ${DAYS.length} days a week. Changing it keeps everything you've logged.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-pq="1">Retake the quiz</button><button class="btn ghost" data-pq="classic">Back to the original plan</button></div></div>`;
+}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-pq]");if(!a)return;
+  if(a.dataset.pq==="classic"){sheet(`<h3>Switch back?</h3><p>Go back to the original Hypertrophy 8 plan. Your logged sets stay.</p><button class="btn acc" style="width:100%;min-height:48px" data-pq="classicgo">Switch to the original plan</button>`);return}
+  if(a.dataset.pq==="classicgo"){const m=D("meta");if(m.plan)(m.planHist=m.planHist||[]).push({pid:m.plan.pid,made:m.plan.made,start:m.start});delete m.plan;touch("meta");closeSheet();applyPlan();render();toast("Original plan back on");return}
+  openQuiz("program")});
+
 /* ================= BOOT ================= */
-ensureStart();
+ensureStart();applyPlan();appliedPid=(D("meta").plan||{}).pid||"classic";
 const cw=curWeek();
 if(!ui.week||ui.lastOpen!==today()){ui.week=cw;ui.day="";ui.fdate="";}
 ui.lastOpen=today();
@@ -1293,6 +1656,7 @@ if(!["train","food","prog","body","plan"].includes(ui.tab))ui.tab="train";
 saveUI();render();tick();connect();
 if("serviceWorker" in navigator&&window.isSecureContext){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+{const m=D("meta"),fresh=!m.profile&&!m.quizSkip&&!m.plan&&!anyLogged()&&!Object.keys(D("body").e||{}).length;if(fresh)setTimeout(()=>{if(!D("meta").profile)openQuiz("first")},400)}
 if(NATIVE){document.documentElement.classList.add("native");const m=D("meta");if(m.hc&&m.hc.on)setTimeout(()=>hcSync(false),1200)}
 addEventListener("resize",()=>{if((ui.tab==="prog"||ui.tab==="body")&&!busy())render()});
 }
